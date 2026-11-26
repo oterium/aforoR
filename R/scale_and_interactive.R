@@ -13,9 +13,9 @@
 #' @importFrom graphics lines title
 #' @export
 #' @examples
-#' \dontrun{
-#' image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
-#' pt <- select_starting_point(image_path)
+#' if (interactive()) {
+#'   image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
+#'   pt <- select_starting_point(image_path)
 #' }
 select_starting_point <- function(image, contour = NULL) {
   if (is.character(image) && file.exists(image)) {
@@ -87,9 +87,9 @@ select_starting_point <- function(image, contour = NULL) {
 #' @importFrom graphics lines points legend
 #' @export
 #' @examples
-#' \dontrun{
-#' image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
-#' px_mm <- select_scale_bar(image_path, scale_mm = 1)
+#' if (interactive()) {
+#'   image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
+#'   px_mm <- select_scale_bar(image_path, scale_mm = 1)
 #' }
 select_scale_bar <- function(image, scale_mm = 1) {
   if (!is.numeric(scale_mm) || length(scale_mm) != 1 || is.na(scale_mm) || is.infinite(scale_mm) || scale_mm <= 0) {
@@ -156,6 +156,60 @@ select_scale_bar <- function(image, scale_mm = 1) {
   )
   attr(val, "scale_info") <- scale_info
   return(val)
+}
+
+#' Automatically Detect Calibration Scale Bar
+#'
+#' Automatically detects horizontal, vertical, inverted plaque, or chromatic red
+#' calibration scale bars in an image and calculates the calibration factor in
+#' pixels per millimeter (\code{pixels_per_mm}). Provides the exact same automatic
+#' scale bar detector used by \code{\link{process_images}(..., detect_scale = "auto")}.
+#'
+#' @param image An \code{Image} object, a file path string, or a 2D/3D numeric/logical
+#'              matrix/array.
+#' @param scale_mm Positive numeric value specifying the physical length of the scale
+#'                 bar in millimeters (default: 1).
+#' @return Numeric scalar representing \code{pixels_per_mm} with attribute
+#'         \code{scale_info} (containing bounding box, physical endpoints, and bar
+#'         pixel length), or \code{NULL} if no scale bar is detected.
+#' @seealso \code{\link{select_scale_bar}} for interactive manual scale bar selection.
+#' @export
+#' @examples
+#' image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
+#' px_mm <- detect_scale_bar(image_path, scale_mm = 1)
+#' print(px_mm)
+detect_scale_bar <- function(image, scale_mm = 1) {
+  if (!is.numeric(scale_mm) || length(scale_mm) != 1 || is.na(scale_mm) ||
+      is.infinite(scale_mm) || scale_mm <= 0) {
+    stop("scale_mm must be a positive numeric value")
+  }
+
+  if (is.character(image) && length(image) == 1) {
+    if (!file.exists(image)) {
+      stop(paste("Image file does not exist:", image))
+    }
+    img_raw <- read_and_process_image(image)
+  } else if (inherits(image, "Image")) {
+    img_raw <- read_and_process_image(image)
+  } else if (is.matrix(image) || is.array(image)) {
+    raw_arg <- if (length(dim(image)) >= 3) image else NULL
+    return(find_scale_bar_length(image, scale_mm = scale_mm, raw_image = raw_arg))
+  } else {
+    stop("image must be an Image object, a numeric/logical matrix/array, or a valid file path")
+  }
+
+  if (is.logical(img_raw) && !is.numeric(img_raw)) {
+    return(find_scale_bar_length(img_raw, scale_mm = scale_mm, raw_image = img_raw))
+  }
+
+  img_grey <- if (EBImage::colorMode(img_raw) != EBImage::Grayscale) {
+    EBImage::channel(img_raw, "grey")
+  } else {
+    img_raw
+  }
+  thresh_scale <- EBImage::otsu(img_grey)
+  binary_scale <- img_grey > thresh_scale
+  find_scale_bar_length(binary_scale, scale_mm = scale_mm, raw_image = img_raw)
 }
 
 #' Automatically Detect Calibration Scale Bar Length

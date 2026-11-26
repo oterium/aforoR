@@ -9,7 +9,8 @@ calculate_morphometrics(contour, pixels_per_mm = NULL)
 \arguments{
 \item{contour}{A matrix or data.frame with 'X' and 'Y' columns representing the contour.}
 
-\item{pixels_per_mm}{A numeric value specifying the number of pixels per millimeter.
+\item{pixels_per_mm}{A numeric value specifying the number of pixels per millimeter
+(e.g., from \code{\link{detect_scale_bar}} or \code{\link{select_scale_bar}}).
 If NULL (default), measurements are returned in pixels.}
 }
 \value{
@@ -31,14 +32,18 @@ along with advanced shape descriptors (Feret_Max, Feret_Min, PCA_Angle).
 The function supports scale conversion from pixels to millimeters if a \code{pixels_per_mm}
 value is provided.
 }
+\details{
+Following Tuset et al. (2021), \code{calculate_morphometrics()} focuses on direct
+geometric measurements and robust Feret/PCA dimensions rather than composite
+classical shape ratios, avoiding scale-dependent redundancy. Any numeric scalar
+returned by \code{\link{detect_scale_bar}} or \code{\link{select_scale_bar}} can
+be passed directly to \code{pixels_per_mm}.
+}
 \examples{
-# Example using the built-in Aphanopus dataset
-data(Aphanopus)
-# Note: For internal calculation, you would typically pass the raw coordinates.
-# Here we illustrate the function with sample coordinates from the package:
 image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
+px_mm <- detect_scale_bar(image_path, scale_mm = 1)
 binary_img <- preprocess_image(image_path)
 contour <- extract_contour(binary_img)
-metrics <- calculate_morphometrics(contour, pixels_per_mm = 100)
+metrics <- calculate_morphometrics(contour, pixels_per_mm = if (is.null(px_mm)) 100 else px_mm)
 print(metrics)
 }

@@ -24,7 +24,7 @@ the image file path. If NULL, draws on coordinate space (useful for GPA).}
 
 \item{distances}{The distance measures from \code{\link{calculate_distances}}.}
 
-\item{wavelets}{The wavelet analysis from \code{\link{calculate_wavelets_analysis}}.}
+\item{wavelets}{The wavelet analysis from \code{\link{calculate_wavelets}}.}
 
 \item{image_name}{The base name of the image file.}
 
@@ -40,7 +40,8 @@ the image file path. If NULL, draws on coordinate space (useful for GPA).}
 
 \item{binary_image}{Deprecated alias for \code{image} for backwards compatibility.}
 
-\item{scale_info}{Optional list with scale bar metrics (min_x, max_x, min_y, max_y, bar_length_px, scale_mm, px_per_mm).}
+\item{scale_info}{Optional list with scale bar metrics (e.g., \code{attr(px_mm, "scale_info")}
+from \code{\link{detect_scale_bar}} or \code{\link{select_scale_bar}}).}
 }
 \value{
 An invisible NULL, called for its side effect of saving diagnostic visualization images.
@@ -55,7 +56,7 @@ image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
 img <- read_and_process_image(image_path)
 cnt <- extract_contour(preprocess_image(img))
 dists <- calculate_distances(cnt, n_points = 512)
-wavs <- calculate_wavelets_analysis(dists, n_scales = 5)
+wavs <- calculate_wavelets(dists, n_scales = 5)
 
 \donttest{
 # Render and save perimeter diagnostic plots to a temporary directory:

@@ -38,7 +38,9 @@ process_images(
 
 \item{subfolder}{A logical value indicating whether to recursively process subfolders. Default is FALSE.}
 
-\item{threshold}{A numeric value for binarization. If not provided, the Otsu method is used.}
+\item{threshold}{A numeric value (0-1) for fixed binarization. If \code{NULL} (default),
+binarization is controlled automatically by \code{threshold_method}
+(default: \code{"adaptive"} three-class Otsu).}
 
 \item{wavelets}{A logical value indicating whether to obtain wavelets. Default is TRUE.}
 
@@ -58,7 +60,7 @@ process_images(
 \item \code{"none"} (default): Scale bar detection is disabled (uses
 \code{pixels_per_mm} if provided, or outputs measurements in pixels).
 \item \code{"auto"}: Automatically detects the calibration scale bar
-in each image and measures its exact physical pixel span via \code{find_scale_bar_length()}.
+in each image and measures its exact physical pixel span via \code{\link{detect_scale_bar}}.
 \item \code{"manual"}: Interactive mouse calibration mode. Sequentially displays each image
 so the user can click the start and end points of the calibration scale bar with the mouse
 via \code{\link{select_scale_bar}} (without snapping). Useful as a fallback when automatic
@@ -84,7 +86,7 @@ to dynamically adapt the threshold to 0.5\% of total image area
 
 \item{scale_mm}{Total length in mm of the scale bar for detection (default: 1).}
 
-\item{procrustes}{A logical value indicating whether to apply Generalized Procrustes Analysis (GPA) to align all extracted contours before calculating shape descriptors. Default is FALSE.}
+\item{procrustes}{A logical value indicating whether to apply Generalized Procrustes Analysis (GPA) via \code{\link{align_contours}} (reordering every contour to its homologous \code{start_points} prior to alignment) before calculating shape descriptors. Physical morphometrics are always computed on the original unscaled contours. Default is FALSE.}
 
 \item{cores}{Number of CPU cores to use for parallel processing. If NULL (default) or <= 1, processing is sequential.}
 
@@ -120,7 +122,15 @@ matrices must be processed individually (\code{subfolder = FALSE}).
 }}
 }
 \value{
-Invisible NULL. The function is used for its side effects (creating files).
+Invisibly returns a named list with:
+\itemize{
+\item \code{morphometrics}: A \code{data.frame} of geometric measurements (matching \code{MorphometricsEN.csv}).
+\item \code{polar}: A named list of polar result structures (when \code{coordinates \%in\% c("both", "polar")}).
+\item \code{perimeter}: A named list of perimeter result structures (when \code{coordinates \%in\% c("both", "cartesian")}).
+\item \code{contours}: A named list of extracted (or GPA-aligned) contour matrices.
+}
+When \code{subfolder = TRUE}, invisibly returns a named list of per-folder result lists.
+When \code{save = TRUE} or \code{testing = TRUE}, also writes CSV tables and diagnostic JPEG files to disk.
 }
 \description{
 This function processes images in a specified folder, applying various transformations and analyses.
@@ -136,8 +146,9 @@ and \code{scale_mm}:
 Uses the fixed \code{pixels_per_mm} argument if supplied, or reports morphometrics in \code{px}.
 \item \strong{Automatic detection (\code{detect_scale = "auto"})}:
 Automatically segments the calibration bar (supporting white, dark-on-plaque, and pure red
-bars in horizontal or vertical orientation) and measures its exact tip-to-tip pixel span,
-marking both physical endpoints (\code{x}) on the diagnostic \code{zonal_*.jpg} image.
+bars in horizontal or vertical orientation) and measures its exact tip-to-tip pixel span via
+\code{\link{detect_scale_bar}}, marking both physical endpoints (\code{x}) on the diagnostic
+\code{zonal_*.jpg} image.
 \item \strong{Interactive manual selection (\code{detect_scale = "manual"})}:
 Opens each image sequentially and prompts the user to click the two endpoints (start and end)
 of the scale bar with the mouse via \code{\link{select_scale_bar}} (no contour snapping).
@@ -182,22 +193,23 @@ file.copy(list.files(extdata_dir, full.names = TRUE), temp_demo)
 
 \donttest{
 # Run the complete automated pipeline (scale detection, contour, wavelets, EFD):
-process_images(
+res <- process_images(
   folder = temp_demo,
   detect_scale = "auto",
   start_points = "auto",
   save = TRUE,
   testing = FALSE
 )
+head(res$morphometrics)
 }
 
-\dontrun{
-# 2. Interactive mode: manually click scale bar endpoints and/or rostrum:
-process_images(
-  folder = temp_demo,
-  detect_scale = "auto",
-  start_points = "manual"
-)
+if (interactive()) {
+  # 2. Interactive mode: manually click scale bar endpoints and/or rostrum:
+  process_images(
+    folder = temp_demo,
+    detect_scale = "auto",
+    start_points = "manual"
+  )
 }
 
 # Clean up demo directory:

@@ -113,7 +113,7 @@ deviance_results <- fit_allometric_Species %>%
 
 **Percentage deviance explained** (a metric analogous of the coefficient of determination, *R^2^*): 35.7% for *A. carbo*, and 75.0% for *A. intermedius*. These results indicate that the otolith–fish allometric relationship is considerably more consistent and predictable in *A. intermedius* than in *A. carbo*.
 
-![](images/Regression.png)
+![Allometric regression curves of fish standard length vs. otolith length for Aphanopus carbo and A. intermedius](images/Regression.png)
 
 ## 2. Relative Otolith Indices
 
@@ -128,7 +128,7 @@ Both indices can be computed directly using the helper functions `calculate_rol(
 # Calculate ROL and ROS using built-in aforoR functions
 rel_indices <- calculate_relative_indices(
   otolith_length = Aphanopus$OL,
-  otolith_area   = Aphanopus$Area,
+  otolith_area   = Aphanopus$OA,
   fish_length    = Aphanopus$SL
 )
 head(rel_indices)
@@ -167,6 +167,6 @@ ggplot(Aphanopus, aes(x = SL, y = (OL*100)/SL, color = Species, shape = Species)
 #code is similar to ROS
 ```
 
-![](images/ROS-ROL.png)
+![Relative Otolith Length (ROL) variation against fish standard length in Aphanopus spp.](images/ROS-ROL.png)
 
 **ROL** shows no apparent interspecific differences relative to fish growth, whereas **ROS** is higher in *A. carbo*. This suggests that otoliths of *A. carbo* are generally wider, or otoliths of *A. intermedius* display greater irregularity. The first hypothesis is more plausible after examining PC1-PC2 plot.

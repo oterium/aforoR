@@ -25,7 +25,7 @@ This tutorial provides step-by-step guide for comparing the otolith contours. Th
 
 Users can find a summary of the analytic procedure in Vasconcelos et al. (2025). Follow this tutorial for a step-by-step guide to the main framework, shown in the flowchart below:
 
-![](images/Scheme-01.png)
+![Workflow flowchart for wavelet-based population discrimination](images/Scheme-01.png)
 
 ## 2. Building dataset
 
@@ -141,7 +141,7 @@ ggplot(meanAphanopus2, aes(x = col)) +
   )
 ```
 
-![](images/wavelet.png "(modified with Adobe Photoshop)")This plot provides preliminary morphological insights into population variability between species. High overlap reflects comparable morphologies, whereas regions where the mean values and their deviations do not overlap may reveal significant interspecific differences.
+![Mean wavelet curves and standard deviation ribbons for Aphanopus carbo and A. intermedius](images/wavelet.png "(modified with Adobe Photoshop)")This plot provides preliminary morphological insights into population variability between species. High overlap reflects comparable morphologies, whereas regions where the mean values and their deviations do not overlap may reveal significant interspecific differences.
 
 ### 3.2. PCA analysis
 
@@ -164,7 +164,7 @@ Proportion of Variance 0.3150 0.26197 0.09452 0.06006 0.05181 0.03315 0.02672 0.
 Cumulative Proportion  0.3150 0.57702 0.67154 0.73159 0.78340 0.81655 0.84327 0.86880
 ```
 
-![](images/Broken.png)
+![Scree plot of principal component eigenvalues for wavelet coefficients](images/Broken.png)
 
 Several criteria can be applied to determine the number of components to use for subsequent analysis. We usually apply the Broken stick model (MacArthur, 1957).
 
@@ -192,7 +192,7 @@ evplot = function(ev) {
 evplot(ev)
 ```
 
-![](images/Broken2.png)
+![Broken-stick model comparison for selecting informative principal components](images/Broken2.png)
 
 The first nine components are retained, accounting for 89% of the variance. The subsequent step involves removing the size effect and generate the PCA plot. Use otolith length *versus* fish length whenever possible.
 
@@ -257,6 +257,7 @@ head(new_df)
 # Step 5: Combine PC components with factor (Species or Stocks) 
 DataT1<-as.data.frame(cbind(new_df, Aphanopus_full$Species))
 colnames(DataT1)[10]<-"Species"
+DataT1$ID<-Aphanopus_full$ID
 rownames(DataT1)<-Aphanopus_full$ID
 str(DataT1)
 ###### Plot PC1-PC2 including the coord images of farthest individuals each 30 degrees 
@@ -341,7 +342,7 @@ for (i in 1:nrow(farthest_points)) {
 print(p)
 ```
 
-![](images/PC12.png)
+![PCA scatter plot (PC1 vs PC2) with extreme contour shapes overlaid along 30-degree sectors](images/PC12.png)
 
 The PC1 axis differentiates otoliths with a more oval posterior margin (positive values) from those with more angular shapes (negative values). The PC2 axis separates otoliths with a deeper notch between the *rostrum* and *antirostrum* (negative values) from otoliths without a notch (positive values). A greater number of shapes located below the x-axis indicates higher morphological variability.
 
@@ -367,7 +368,7 @@ Total          142  22.6464 1.0000
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 ```
 
-Results indicate significant differences in the otolith shapes between species (*F*=3779, *p*= 0024).
+Results indicate significant differences in the otolith shapes between species (*F* = 3.78, *p* = 0.0024).
 
 ### 3.4. Classifying
 
@@ -492,12 +493,12 @@ tunegridTS <- expand.grid(size = c(200, 210, 220, 230, 240, 250, 260, 270, 280, 
 CntrlTS <- trainControl(method= "repeatedcv", repeats=100, 
                        number = 4)
 ModelMLP<-train(Species~PC1+PC2+PC3+PC4+PC5+PC6+PC7+PC8+PC9,
-              data=DataT1,  
+              data=trainingS,  
               method = "mlp",
-              trControl=CntrlT,#specify the cross validation using trControl
+              trControl=CntrlTS,#specify the cross validation using trControl
               preProcess = c("center","scale"),
               learnFunc = "Std_Backpropagation",
-              tuneGrid=tunegridT,
+              tuneGrid=tunegridTS,
               maxit=100)
 #Results above 
 ```
@@ -573,6 +574,6 @@ ggplot() +
   )
 ```
 
-![](images/VIS_plot.png)
+![Correlation of discriminating principal components with mean wavelet contour positions](images/VIS_plot.png)
 
 The black bars show the regions more correlated to PC components, which is linked to discrimination of groups. In this case, *rostrum* and *antirostrum* region and posterior region are relevant to separate both species (similar results that in the figure of wavelets).

@@ -101,7 +101,12 @@
   m <- colMeans(coo)
   cnt <- sweep(coo, 2, m, "-")
   s <- svd(stats::var(cnt))
-  cnt %*% s$u
+  if (det(s$u) < 0) {
+    s$u[, 2] <- -s$u[, 2]
+  }
+  res <- cnt %*% s$u
+  colnames(res) <- c("X", "Y")
+  res
 }
 
 #' Calculate Major Axis Length (Length)
@@ -113,7 +118,7 @@
 .coo_length <- function(coo) {
   aligned <- .coo_align(coo)
   r <- apply(aligned, 2, range)
-  abs(r[2, 1] - r[1, 1])
+  unname(abs(r[2, 1] - r[1, 1]))
 }
 
 #' Calculate Minor Axis Width (Width)
@@ -125,7 +130,7 @@
 .coo_width <- function(coo) {
   aligned <- .coo_align(coo)
   r <- apply(aligned, 2, range)
-  abs(r[2, 2] - r[1, 2])
+  unname(abs(r[2, 2] - r[1, 2]))
 }
 
 #' Maximum Feret Diameter (Calliper Length)
@@ -189,26 +194,103 @@
   res
 }
 
-#' Elliptic Fourier Analysis (Kuhl & Giardina 1982)
+#' Validate and Normalize a 2D Contour Matrix
 #'
-#' Decomposes closed contour coordinates into harmonic elliptic Fourier coefficients.
-#'
-#' @param x Matrix or data.frame of contour coordinates.
-#' @param nb.h Number of harmonics.
-#' @param norm Logical; if TRUE, normalizes coefficients for size, rotation, and starting point.
-#' @return List with harmonic coefficients \code{an}, \code{bn}, \code{cn}, \code{dn}.
+#' @param contour Matrix or data.frame with at least 2 numeric columns.
+#' @return Numeric N x 2 matrix with columns X and Y.
 #' @keywords internal
 #' @noRd
-.efourier <- function(x, nb.h = 12, norm = TRUE) {
-  coo <- as.matrix(x)
+.validate_contour_matrix <- function(contour) {
+  if (is.null(contour)) stop("contour cannot be NULL")
+
+  if (is.data.frame(contour)) {
+    if (all(c("X", "Y") %in% colnames(contour))) {
+      coo <- as.matrix(contour[, c("X", "Y")])
+    } else if (all(c("x", "y") %in% colnames(contour))) {
+      coo <- as.matrix(contour[, c("x", "y")])
+      colnames(coo) <- c("X", "Y")
+    } else if (ncol(contour) >= 2) {
+      coo <- as.matrix(contour[, 1:2])
+      colnames(coo) <- c("X", "Y")
+    } else {
+      stop("contour must have at least 2 columns")
+    }
+  } else if (is.matrix(contour)) {
+    if (ncol(contour) >= 2) {
+      coo <- contour[, 1:2, drop = FALSE]
+      colnames(coo) <- c("X", "Y")
+    } else {
+      stop("contour must have at least 2 columns")
+    }
+  } else {
+    stop("contour must be a data.frame or matrix with X and Y columns")
+  }
+
+  if (nrow(coo) < 3) stop("contour must contain at least 3 points")
+  if (!is.numeric(coo)) stop("contour coordinates must be numeric")
+  if (any(is.na(coo))) stop("contour coordinates cannot contain NA values")
+  if (any(is.infinite(coo))) stop("contour coordinates cannot contain infinite values")
+  if (all(coo[, 1] == coo[1, 1]) && all(coo[, 2] == coo[1, 2])) {
+    stop("contour is degenerate with identical coordinates")
+  }
+  coo
+}
+
+#' Calculate Elliptic Fourier Descriptors (EFD)
+#'
+#' Decomposes closed contour coordinates into harmonic elliptic Fourier
+#' coefficients following Kuhl & Giardina (1982). Matches the Elliptic Fourier
+#' computation used inside \code{\link{process_images}}.
+#'
+#' @param contour A matrix or data.frame with \code{X} and \code{Y} contour coordinates
+#'                (e.g., from \code{\link{extract_contour}}).
+#' @param n_harmonics Positive integer specifying the number of harmonics to compute
+#'                    (default: 32).
+#' @param norm Logical; if \code{TRUE} (default), normalizes coefficients for size,
+#'             rotation, and starting phase based on the first harmonic. Set to
+#'             \code{FALSE} if contours have already been aligned (e.g., via
+#'             \code{\link{align_contours}}).
+#' @return A list with harmonic coefficients \code{an}, \code{bn}, \code{cn}, \code{dn},
+#'         DC offsets \code{ao}, \code{co}, and (when \code{norm = TRUE}) normalized
+#'         harmonics \code{A}, \code{B}, \code{C}, \code{D}, plus \code{size},
+#'         \code{theta}, and \code{psi}.
+#' @references
+#' Kuhl, F. P., & Giardina, C. R. (1982). Elliptic Fourier features of a closed contour.
+#' Computer Graphics and Image Processing, 18(3), 236-258.
+#' \doi{10.1016/0146-664X(82)90034-X}.
+#' @export
+#' @examples
+#' image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
+#' binary_img <- preprocess_image(image_path)
+#' contour <- extract_contour(binary_img)
+#' efd <- calculate_efourier(contour, n_harmonics = 32, norm = TRUE)
+#' str(efd[c("an", "bn", "cn", "dn")])
+calculate_efourier <- function(contour, n_harmonics = 32, norm = TRUE) {
+  coo <- .validate_contour_matrix(contour)
+
+  if (!is.numeric(n_harmonics) || length(n_harmonics) != 1 || is.na(n_harmonics) ||
+      is.infinite(n_harmonics) || n_harmonics < 1 || n_harmonics != as.integer(n_harmonics)) {
+    stop("n_harmonics must be a positive integer")
+  }
+  n_harmonics <- as.integer(n_harmonics)
+
+  if (!is.logical(norm) || length(norm) != 1 || is.na(norm)) {
+    stop("norm must be a logical value (TRUE or FALSE)")
+  }
+
   nr <- nrow(coo)
   if (isTRUE(all.equal(coo[1, ], coo[nr, ]))) {
     coo <- coo[-nr, , drop = FALSE]
     nr <- nrow(coo)
   }
 
+  if (nr < 3) {
+    stop("contour must contain at least 3 distinct points")
+  }
+
+  nb.h <- n_harmonics
   if (nb.h * 2 > nr) {
-    nb.h <- max(1, floor(nr / 2))
+    nb.h <- max(1L, as.integer(floor(nr / 2)))
   }
 
   Dx <- coo[, 1] - coo[, 1][c(nr, (1:(nr - 1)))]
@@ -242,7 +324,12 @@
   C1 <- cn[1]
   D1 <- dn[1]
 
-  theta <- (0.5 * atan(2 * (A1 * B1 + C1 * D1) / (A1^2 + C1^2 - B1^2 - D1^2))) %% pi
+  denom <- A1^2 + C1^2 - B1^2 - D1^2
+  theta <- if (abs(denom) < 1e-12 && abs(A1 * B1 + C1 * D1) < 1e-12) {
+    0
+  } else {
+    (0.5 * atan2(2 * (A1 * B1 + C1 * D1), denom)) %% pi
+  }
   phaseshift <- matrix(c(cos(theta), sin(theta), -sin(theta), cos(theta)), 2, 2)
   M2 <- matrix(c(A1, C1, B1, D1), 2, 2) %*% phaseshift
   v <- colSums(M2^2)
@@ -253,7 +340,7 @@
   Aa <- A1 * cos(theta) + B1 * sin(theta)
   Cc <- C1 * cos(theta) + D1 * sin(theta)
   scale <- sqrt(Aa^2 + Cc^2)
-  psi <- atan(Cc / Aa) %% pi
+  psi <- if (abs(Aa) < 1e-12 && abs(Cc) < 1e-12) 0 else atan(Cc / Aa) %% pi
   if (Aa < 0) {
     psi <- psi + pi
   }
@@ -272,6 +359,134 @@
 
   list(an = A, bn = B, cn = C, dn = D, ao = ao, co = co,
        A = A, B = B, C = C, D = D, size = scale, theta = theta, psi = psi)
+}
+
+#' Internal wrapper for Elliptic Fourier Analysis
+#'
+#' @param x Matrix or data.frame of contour coordinates.
+#' @param nb.h Number of harmonics.
+#' @param norm Logical; if TRUE, normalizes coefficients for size, rotation, and starting point.
+#' @return List with harmonic coefficients.
+#' @keywords internal
+#' @noRd
+.efourier <- function(x, nb.h = 12, norm = TRUE) {
+  calculate_efourier(contour = x, n_harmonics = nb.h, norm = norm)
+}
+
+#' Generalized Procrustes Alignment for Multiple Contours
+#'
+#' Aligns a collection of 2D contours to a common consensus shape using Generalized
+#' Procrustes Analysis (GPA) via translation, centroid-size scaling, and optimal
+#' rotation. Provides the exact same alignment engine used by
+#' \code{\link{process_images}(..., procrustes = TRUE)} for manual workflows.
+#'
+#' @param contours A list of 2D contour matrices or data.frames (e.g., produced by
+#'                 \code{\link{extract_contour}}). At least 2 contours are required
+#'                 for Procrustes consensus alignment; if a single contour is provided,
+#'                 it is resampled and aligned along its principal axes with a warning.
+#' @param n_points Integer >= 3 specifying the number of equidistant perimeter points
+#'                 to resample each contour to prior to alignment (default: 512).
+#' @param max_iter Positive integer specifying the maximum number of GPA iterations
+#'                 (default: 30).
+#' @param tol Positive numeric convergence tolerance for Procrustes superimposition
+#'            (default: 1e-5).
+#' @param start_points Strategy or starting coordinates used to order every contour
+#'   homologously prior to resampling and GPA alignment:
+#'   \itemize{
+#'     \item \code{"auto"} (default, or \code{NULL}): Reorders each contour so row 1
+#'           begins at the rightmost anatomical vertex (\eqn{\max(X)}, rostrum).
+#'     \item A \code{list} of length \code{length(contours)} giving per-contour
+#'           starting points (\code{"auto"}, index, or \code{c(x, y)}).
+#'     \item A 2-column numeric \code{matrix} or \code{data.frame} of \code{(X, Y)}
+#'           coordinates with one row per contour.
+#'   }
+#' @details
+#' Each contour is reordered to its homologous starting point and clockwise
+#' orientation \emph{before} uniform perimeter resampling and Procrustes
+#' superimposition, guaranteeing pointwise correspondence across specimens. Row 1
+#' of every returned matrix corresponds to that homologous starting point; pass
+#' \code{start_point = 1L} to \code{\link{calculate_distances}} afterwards to
+#' preserve custom starting points verbatim.
+#' @return A list of aligned \code{n_points x 2} numeric matrices with columns \code{X}
+#'         and \code{Y} (preserving input list names if present).
+#' @export
+#' @examples
+#' img1 <- system.file("extdata", "otolith_sample_1.jpg", package = "aforoR")
+#' img2 <- system.file("extdata", "otolith_sample_2.jpg", package = "aforoR")
+#' c1 <- extract_contour(preprocess_image(img1))
+#' c2 <- extract_contour(preprocess_image(img2))
+#' aligned <- align_contours(list(sample1 = c1, sample2 = c2), n_points = 512)
+#' str(aligned)
+align_contours <- function(contours, n_points = 512, max_iter = 30, tol = 1e-5,
+                           start_points = "auto") {
+  if (!is.list(contours) || is.data.frame(contours)) {
+    stop("contours must be a non-empty list of 2D contour matrices or data.frames")
+  }
+  if (length(contours) == 0) {
+    stop("contours list cannot be empty")
+  }
+  if (!is.numeric(n_points) || length(n_points) != 1 || is.na(n_points) ||
+      is.infinite(n_points) || n_points < 3 || n_points != as.integer(n_points)) {
+    stop("n_points must be an integer >= 3")
+  }
+  n_points <- as.integer(n_points)
+
+  if (!is.numeric(max_iter) || length(max_iter) != 1 || is.na(max_iter) ||
+      is.infinite(max_iter) || max_iter < 1 || max_iter != as.integer(max_iter)) {
+    stop("max_iter must be a positive integer")
+  }
+  max_iter <- as.integer(max_iter)
+
+  if (!is.numeric(tol) || length(tol) != 1 || is.na(tol) || is.infinite(tol) || tol <= 0) {
+    stop("tol must be a positive numeric value")
+  }
+
+  n_c <- length(contours)
+  if (is.null(start_points) ||
+      (is.character(start_points) && length(start_points) == 1 && tolower(start_points) == "auto")) {
+    sp_list <- rep(list("auto"), n_c)
+  } else if (is.list(start_points) && !is.data.frame(start_points)) {
+    if (length(start_points) != n_c) {
+      stop("start_points list must have the same length as contours")
+    }
+    sp_list <- lapply(start_points, function(s) if (is.null(s)) "auto" else s)
+  } else if (is.matrix(start_points) || is.data.frame(start_points)) {
+    if (nrow(start_points) != n_c || ncol(start_points) < 2) {
+      stop("start_points matrix or data.frame must have nrow == length(contours) and at least 2 columns (X, Y)")
+    }
+    sp_list <- lapply(seq_len(n_c), function(idx) as.numeric(start_points[idx, 1:2]))
+  } else {
+    stop("start_points must be 'auto', a list of length(contours), or a 2-column matrix/data.frame")
+  }
+
+  orig_names <- names(contours)
+  resampled <- lapply(seq_len(n_c), function(idx) {
+    resolved <- .resolve_contour_and_start(
+      contours[[idx]],
+      start_point = sp_list[[idx]],
+      remove_duplicate_end = TRUE
+    )
+    .coo_interpolate(resolved$coords, n_points)
+  })
+
+  if (length(resampled) == 1L) {
+    warning("Only 1 contour provided; returning single contour resampled and aligned along principal axes.")
+    single_aligned <- .coo_ensure_clockwise(.coo_align(resampled[[1]]))
+    colnames(single_aligned) <- c("X", "Y")
+    out <- list(single_aligned)
+    if (!is.null(orig_names)) names(out) <- orig_names
+    return(out)
+  }
+
+  aligned <- .procrustes_align(resampled, max_iter = max_iter, tol = tol)
+  aligned <- lapply(aligned, function(mat) {
+    colnames(mat) <- c("X", "Y")
+    mat
+  })
+  if (!is.null(orig_names)) {
+    names(aligned) <- orig_names
+  }
+  aligned
 }
 
 #' Generalized Procrustes Analysis (GPA) for Shape Alignment

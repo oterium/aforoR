@@ -1,8 +1,8 @@
-#' Select Discriminative Points for Functional Data Classification
+#' Select Discriminative Points for Functional Data Classification (Delaigle, Hall & Bathia)
 #'
-#' Implements the Hall & Bathia (2012) algorithm for selecting a subset of points
-#' from functional data (e.g., wavelet coefficients or contours) that optimize
-#' classification accuracy.
+#' Implements the Delaigle, Hall & Bathia (2012) componentwise feature-selection algorithm
+#' to identify a parsimonious subset of contour or wavelet indices that maximize
+#' group classification accuracy while avoiding redundancy.
 #'
 #' @param data An object of class \code{fdata} or a matrix where each row is an observation.
 #' @param grouping A factor specifying the class labels for each observation.
@@ -15,6 +15,17 @@
 #' @param parallel Logical. If TRUE, use parallel processing (supported on Windows via \code{parLapply} or Unix via \code{mclapply}).
 #' @param n_cores Optional integer. Number of cores to use when \code{parallel = TRUE}. If NULL, automatically detected and safely constrained to CRAN/CI limits.
 #'
+#' @details
+#' While depth-based componentwise classification is also available in the
+#' \pkg{ddalpha} package via \code{ddalpha::compclassf.train()}
+#' (Pokotylo, Mozharovskyi, & Dyckerhoff, 2019,
+#' \doi{10.18637/jss.v091.i05}), \code{select_points_dhb()} provides a
+#' lightweight, MIT-licensed implementation tailored directly to AFORO
+#' contour and wavelet matrices (\eqn{N \times 512}), supporting additional
+#' classifiers (\code{"svm"}, \code{"NaiveBayes"}, \code{"logistic"}), balanced
+#' per-group error (\code{"mgroups"}), and direct extraction of anatomical point
+#' indices.
+#'
 #' @return A list containing:
 #'   \itemize{
 #'     \item \code{selected_indices}: Indices of the selected points.
@@ -24,18 +35,31 @@
 #' @references
 #' Delaigle, A., Hall, P., & Bathia, N. (2012). Componentwise classification and clustering of functional data.
 #' \emph{Biometrika}, 99(2), 299-313. \doi{10.1093/biomet/ass003}.
+#'
+#' Pokotylo, O., Mozharovskyi, P., & Dyckerhoff, R. (2019). Depth and depth-based classification
+#' with R package ddalpha. \emph{Journal of Statistical Software}, 91(5), 1-46.
+#' \doi{10.18637/jss.v091.i05}.
 #' @export
 #' @importFrom stats predict na.omit
 #' @examples
-#' \dontrun{
-#' # Example usage with dummy data
-#' library(fda.usc)
-#' data(phoneme)
-#' res <- select_points_hall(phoneme$data[1:100, ], phoneme$class[1:100], method = "lda")
+#' \donttest{
+#' if (requireNamespace("MASS", quietly = TRUE)) {
+#'   data("Aphanopus_W5")
+#'   sub_idx <- c(1:15, 72:86)
+#'   col_idx <- seq(3, 514, by = 8)
+#'   res <- select_points_dhb(
+#'     data = Aphanopus_W5[sub_idx, col_idx],
+#'     grouping = Aphanopus_W5$Species[sub_idx],
+#'     method = "lda",
+#'     p = 0.05,
+#'     parallel = FALSE
+#'   )
+#'   print(res$selected_indices)
 #' }
-select_points_hall <- function(data, grouping, method = "lda", cv = TRUE,
-                               p = 0.01, delta_t = 0.01, mean_error = "mgroups",
-                               parallel = FALSE, n_cores = NULL) {
+#' }
+select_points_dhb <- function(data, grouping, method = "lda", cv = TRUE,
+                              p = 0.01, delta_t = 0.01, mean_error = "mgroups",
+                              parallel = FALSE, n_cores = NULL) {
     method <- match.arg(method, c("lda", "qda", "NaiveBayes", "logistic", "knn", "svm"))
     mean_error <- match.arg(mean_error, c("mgroups", "mtotal"))
 
@@ -67,6 +91,9 @@ select_points_hall <- function(data, grouping, method = "lda", cv = TRUE,
     }
     if (any(is.na(x_data))) {
         stop("data cannot contain NA values")
+    }
+    if (any(is.infinite(x_data))) {
+        stop("data cannot contain infinite values")
     }
 
     if (any(is.na(grouping))) {
@@ -139,7 +166,7 @@ select_points_hall <- function(data, grouping, method = "lda", cv = TRUE,
         } else if (method == "NaiveBayes") {
             # Naive Bayes CV manual implementation (as in original)
             if (cv_opt) {
-                preds <- sapply(1:length(groups), function(i) {
+                preds <- sapply(seq_along(groups), function(i) {
                     fit <- klaR::NaiveBayes(x_train[-i, , drop = FALSE], grouping = groups[-i])
                     as.character(predict(fit, x_train[i, , drop = FALSE])$class)
                 })
@@ -150,7 +177,7 @@ select_points_hall <- function(data, grouping, method = "lda", cv = TRUE,
             }
         } else if (method == "logistic") {
             if (cv_opt) {
-                preds <- sapply(1:length(groups), function(i) {
+                preds <- sapply(seq_along(groups), function(i) {
                     fit <- nnet::multinom(groups[-i] ~ ., data = as.data.frame(x_train[-i, , drop = FALSE]), trace = FALSE)
                     as.character(predict(fit, as.data.frame(x_train[i, , drop = FALSE])))
                 })
@@ -170,7 +197,7 @@ select_points_hall <- function(data, grouping, method = "lda", cv = TRUE,
         } else if (method == "svm") {
             # Simple SVM without tuning for performance during selection
             if (cv_opt) {
-                preds <- sapply(1:length(groups), function(i) {
+                preds <- sapply(seq_along(groups), function(i) {
                     fit <- e1071::svm(x_train[-i, , drop = FALSE], groups[-i])
                     as.character(predict(fit, x_train[i, , drop = FALSE]))
                 })
@@ -251,11 +278,9 @@ select_points_hall <- function(data, grouping, method = "lda", cv = TRUE,
 
     # Iterative selection
     while (TRUE) {
-        # Filter available indices based on delta_t constraint
-        last_point <- selected_tn[length(selected_tn)]
-        M_available <- M[!(abs(M - last_point) < (2 * delta_idx))]
-        # Also exclude already selected points if they weren't excluded by delta_t
-        M_available <- setdiff(M_available, selected_tn)
+        # Exclude indices within 2 * delta_idx of ANY already selected point
+        excluded <- vapply(M, function(m) any(abs(m - selected_tn) < (2 * delta_idx)), logical(1))
+        M_available <- setdiff(M[!excluded], selected_tn)
 
         if (length(M_available) == 0) break
 
@@ -291,35 +316,39 @@ select_points_hall <- function(data, grouping, method = "lda", cv = TRUE,
             seq(low, high, by = max(1, 2 * delta_idx))
         })
 
-        # Generate combinations using expand.grid
+        # Generate combinations using expand.grid, excluding duplicate indices
         grid <- do.call(expand.grid, ranges)
+        valid_rows <- apply(grid, 1, function(r) length(unique(r)) == length(r))
+        grid <- grid[valid_rows, , drop = FALSE]
 
-        # Function to evaluate a combination
-        eval_comb <- function(row_idx) {
-            indices <- as.numeric(grid[row_idx, ])
-            preds <- run_discriminant(x_data[, indices, drop = FALSE], grouping, method, cv)
-            calc_ferror(grouping, preds, mean_error)
-        }
-
-        if (parallel) {
-            # Re-use or create cluster for grid search if necessary
-            if (.Platform$OS.type == "unix") {
-                grid_errors <- parallel::mclapply(1:nrow(grid), eval_comb, mc.cores = actual_cores)
-            } else {
-                # Export grid to the existing cl cluster
-                parallel::clusterExport(cl, varlist = "grid", envir = environment())
-                grid_errors <- parallel::parLapply(cl, 1:nrow(grid), eval_comb)
+        if (nrow(grid) > 0) {
+            # Function to evaluate a combination
+            eval_comb <- function(row_idx) {
+                indices <- as.numeric(grid[row_idx, ])
+                preds <- run_discriminant(x_data[, indices, drop = FALSE], grouping, method, cv)
+                calc_ferror(grouping, preds, mean_error)
             }
-        } else {
-            grid_errors <- lapply(1:nrow(grid), eval_comb)
-        }
 
-        grid_errors <- unlist(grid_errors)
-        best_row <- which.min(grid_errors)
+            if (parallel) {
+                # Re-use or create cluster for grid search if necessary
+                if (.Platform$OS.type == "unix") {
+                    grid_errors <- parallel::mclapply(seq_len(nrow(grid)), eval_comb, mc.cores = actual_cores)
+                } else {
+                    # Export grid to the existing cl cluster
+                    parallel::clusterExport(cl, varlist = "grid", envir = environment())
+                    grid_errors <- parallel::parLapply(cl, seq_len(nrow(grid)), eval_comb)
+                }
+            } else {
+                grid_errors <- lapply(seq_len(nrow(grid)), eval_comb)
+            }
 
-        if (grid_errors[best_row] < error_history[length(error_history)]) {
-            error_history[length(error_history)] <- grid_errors[best_row]
-            selected_tn <- as.numeric(grid[best_row, ])
+            grid_errors <- unlist(grid_errors)
+            best_row <- which.min(grid_errors)
+
+            if (grid_errors[best_row] < error_history[length(error_history)]) {
+                error_history[length(error_history)] <- grid_errors[best_row]
+                selected_tn <- as.numeric(grid[best_row, ])
+            }
         }
     }
 

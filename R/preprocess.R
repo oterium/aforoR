@@ -6,6 +6,7 @@
 #' @param img An \code{Image} object or numeric matrix/vector of intensities in the range 0 to 1.
 #' @return A numeric scalar threshold value.
 #' @keywords internal
+#' @noRd
 calculate_adaptive_threshold <- function(img) {
   if (is.null(img)) return(0.2)
 
@@ -137,13 +138,15 @@ read_and_process_image <- function(image) {
 #' Preprocess Image for Contour Analysis
 #'
 #' Prepares an image for shape analysis by applying grayscale conversion,
-#' Gaussian smoothing to reduce noise, and binarization using the Otsu method
-#' (default) or a fixed threshold.
+#' Gaussian smoothing to reduce noise, and binarization using three-class
+#' adaptive Otsu (\code{threshold_method = "adaptive"}, default), standard Otsu
+#' (\code{"otsu"}), or an explicit fixed threshold (\code{"fixed"}).
 #'
 #' @param image_path A string specifying the path to the image file (e.g., .jpg,
 #'                   .png, .tiff) OR an EBImage object.
-#' @param threshold A numeric value (0-1) for binarization. If NULL, Otsu's method
-#'                  is automatically applied.
+#' @param threshold A numeric value (0-1) for fixed binarization. If NULL (default),
+#'                  an automatic threshold is computed according to
+#'                  \code{threshold_method} (default: \code{"adaptive"} three-class Otsu).
 #' @param blur_size Size of the Gaussian brush for smoothing in pixels. Can be an
 #'                  odd integer (e.g., 15, 31), or \code{"auto"} / \code{NULL} (default)
 #'                  to dynamically adapt the kernel size to ~1% of the image's minimum
@@ -160,7 +163,7 @@ read_and_process_image <- function(image) {
 #'                         separating background, edge, and core), "otsu" (standard Otsu),
 #'                         or "fixed". Default is "adaptive".
 #' @param threshold_factor Multiplier applied to the calculated threshold (default: 1.0).
-#' @return A \code{pixset} (EBImage) representing the binarized image.
+#' @return A binary (logical) \code{Image} object (from \pkg{EBImage}).
 #' @export
 #' @examples
 #' # Use the sample otolith image included in the package
@@ -254,6 +257,9 @@ preprocess_image <- function(image_path, threshold = NULL, blur_size = "auto",
       }
 
       if (threshold_method == "fixed") {
+        if (is.null(threshold)) {
+          stop("threshold must be provided when threshold_method = 'fixed'")
+        }
         foto2 <- foto2 > threshold
       } else {
         if (isTRUE(downsample_threshold)) {
@@ -291,9 +297,12 @@ preprocess_image <- function(image_path, threshold = NULL, blur_size = "auto",
 
 #' Extract Main Contour from Binarized Image
 #'
-#' Detects all contours in a binary image and identifies the largest one that
-#' meets specific size criteria (points >= 200 and area > 5000), typically
-#' representing the fish otolith.
+#' Detects all contours in a binary image and selects the largest biological object
+#' satisfying the point-count and area criteria (\code{min_points = 200} and
+#' \code{min_area = "auto"}, i.e., 0.5% of image area bounded between 500 and
+#' 5000 \eqn{\text{px}^2}), while discarding outer image borders (\eqn{\ge 85\%}
+#' of total area). Coordinates are returned in clockwise AFORO order, with optional
+#' single-specimen PCA alignment (\code{align = TRUE}).
 #'
 #' @param binary_image A binarized image produced by \code{preprocess_image()}.
 #' @param min_points Minimum number of points required for a valid contour
@@ -301,6 +310,10 @@ preprocess_image <- function(image_path, threshold = NULL, blur_size = "auto",
 #' @param min_area Minimum area required for a valid contour. Can be \code{"auto"} (default)
 #'                 to dynamically adapt the threshold to 0.5% of total image area
 #'                 (bounded between 500 and 5000 \eqn{\text{px}^2}), or a positive numeric value in pixels.
+#' @param align Logical; if \code{TRUE}, centers and rotates the extracted contour along its
+#'              principal axes via PCA/SVD (preserving clockwise orientation). Default is
+#'              \code{FALSE}. For multi-specimen Generalized Procrustes Analysis (GPA) across
+#'              multiple contours, see \code{\link{align_contours}}.
 #' @return A matrix of (X, Y) coordinates of the main contour, or NULL if no
 #'         suitable contour is found.
 #' @export
@@ -310,9 +323,13 @@ preprocess_image <- function(image_path, threshold = NULL, blur_size = "auto",
 #' binary_img <- preprocess_image(image_path)
 #' contour <- extract_contour(binary_img)
 #' head(contour)
-extract_contour <- function(binary_image, min_points = 200, min_area = "auto") {
+extract_contour <- function(binary_image, min_points = 200, min_area = "auto", align = FALSE) {
   if (is.null(binary_image)) {
     stop("binary_image cannot be NULL")
+  }
+
+  if (!is.logical(align) || length(align) != 1 || is.na(align)) {
+    stop("align must be a logical value (TRUE or FALSE)")
   }
 
   if (!is.numeric(min_points) || length(min_points) != 1 || is.na(min_points) ||
@@ -371,6 +388,10 @@ extract_contour <- function(binary_image, min_points = 200, min_area = "auto") {
 
       if (!is.null(contorno)) {
         contorno <- .coo_ensure_clockwise(contorno)
+        if (isTRUE(align)) {
+          contorno <- .coo_align(contorno)
+          contorno <- .coo_ensure_clockwise(contorno)
+        }
       }
       return(contorno)
     },

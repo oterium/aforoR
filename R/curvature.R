@@ -159,6 +159,7 @@ calculate_css <- function(contour, n_points = 512, sigma_max = 10, sigma_step = 
 
 #' Internal helper for raw curvature
 #' @keywords internal
+#' @noRd
 .compute_curvature_raw <- function(coo) {
     N <- nrow(coo)
     # Use simple finite differences for sigma=0

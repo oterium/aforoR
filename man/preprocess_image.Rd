@@ -18,8 +18,9 @@ preprocess_image(
 \item{image_path}{A string specifying the path to the image file (e.g., .jpg,
 .png, .tiff) OR an EBImage object.}
 
-\item{threshold}{A numeric value (0-1) for binarization. If NULL, Otsu's method
-is automatically applied.}
+\item{threshold}{A numeric value (0-1) for fixed binarization. If NULL (default),
+an automatic threshold is computed according to
+\code{threshold_method} (default: \code{"adaptive"} three-class Otsu).}
 
 \item{blur_size}{Size of the Gaussian brush for smoothing in pixels. Can be an
 odd integer (e.g., 15, 31), or \code{"auto"} / \code{NULL} (default)
@@ -43,12 +44,13 @@ or "fixed". Default is "adaptive".}
 \item{threshold_factor}{Multiplier applied to the calculated threshold (default: 1.0).}
 }
 \value{
-A \code{pixset} (EBImage) representing the binarized image.
+A binary (logical) \code{Image} object (from \pkg{EBImage}).
 }
 \description{
 Prepares an image for shape analysis by applying grayscale conversion,
-Gaussian smoothing to reduce noise, and binarization using the Otsu method
-(default) or a fixed threshold.
+Gaussian smoothing to reduce noise, and binarization using three-class
+adaptive Otsu (\code{threshold_method = "adaptive"}, default), standard Otsu
+(\code{"otsu"}), or an explicit fixed threshold (\code{"fixed"}).
 }
 \examples{
 # Use the sample otolith image included in the package

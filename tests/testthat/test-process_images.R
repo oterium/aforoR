@@ -81,7 +81,7 @@ test_that("save_visualization renders lightweight JPEG files over real image and
     bin <- preprocess_image(img)
     cnt <- extract_contour(bin)
     dists <- calculate_distances(cnt, n_points = 512)
-    wavs <- calculate_wavelets_analysis(dists, n_scales = 5)
+    wavs <- calculate_wavelets(dists, n_scales = 5)
 
     temp_out <- file.path(tempdir(), "test_viz_dir")
     if (dir.exists(temp_out)) unlink(temp_out, recursive = TRUE)
@@ -325,6 +325,63 @@ test_that("preprocess_image defensively validates threshold_factor", {
     # Positive numeric threshold_factor works
     expect_silent(res <- preprocess_image(img, threshold_factor = 1.2))
     expect_true(inherits(res, "Image"))
+})
+
+test_that("process_images returns structured results invisibly for standard, procrustes, and subfolder modes", {
+    skip_if_not_installed("EBImage")
+
+    img1 <- system.file("extdata", "otolith_sample_1.jpg", package = "aforoR")
+    img2 <- system.file("extdata", "otolith_sample_2.jpg", package = "aforoR")
+    if (img1 == "") img1 <- file.path("../../inst/extdata", "otolith_sample_1.jpg")
+    if (img2 == "") img2 <- file.path("../../inst/extdata", "otolith_sample_2.jpg")
+    skip_if_not(file.exists(img1) && file.exists(img2), "Sample images not found")
+
+    tmp_mem <- file.path(tempdir(), "test_pi_return")
+    if (dir.exists(tmp_mem)) unlink(tmp_mem, recursive = TRUE)
+    dir.create(tmp_mem)
+    on.exit(unlink(tmp_mem, recursive = TRUE), add = TRUE)
+    file.copy(img1, file.path(tmp_mem, "s1.jpg"))
+    file.copy(img2, file.path(tmp_mem, "s2.jpg"))
+
+    # 1. save = FALSE, testing = FALSE must NOT create Polar or Cartesian directories
+    suppressMessages(suppressWarnings(
+        res_std <- process_images(tmp_mem, save = FALSE, testing = FALSE,
+                                  detect_scale = "auto", wavelets = TRUE, ef = TRUE)
+    ))
+    expect_false(dir.exists(file.path(tmp_mem, "Polar")))
+    expect_false(dir.exists(file.path(tmp_mem, "Cartesian")))
+    expect_named(res_std, c("morphometrics", "polar", "perimeter", "contours"))
+    expect_s3_class(res_std$morphometrics, "data.frame")
+    expect_equal(nrow(res_std$morphometrics), 2L)
+    expect_equal(names(res_std$polar), c("s1.jpg", "s2.jpg"))
+    expect_equal(names(res_std$perimeter), c("s1.jpg", "s2.jpg"))
+    expect_equal(names(res_std$contours), c("s1.jpg", "s2.jpg"))
+    expect_true("elliptic" %in% names(res_std$polar[["s1.jpg"]]))
+    expect_true("Wavelet_5" %in% names(res_std$polar[["s1.jpg"]]))
+
+    # 2. Procrustes mode also returns structured results cleanly
+    suppressMessages(suppressWarnings(
+        res_gpa <- process_images(tmp_mem, procrustes = TRUE, save = FALSE, testing = FALSE,
+                                  n_points = 128, n_harmonics = 16, wavelets = TRUE, ef = TRUE)
+    ))
+    expect_named(res_gpa, c("morphometrics", "polar", "perimeter", "contours"))
+    expect_equal(nrow(res_gpa$morphometrics), 2L)
+    expect_equal(nrow(res_gpa$contours[["s1.jpg"]]), 128L)
+    expect_length(res_gpa$polar[["s1.jpg"]]$elliptic, 16L * 4L)
+
+    # 3. Subfolder mode returns named list of per-folder results
+    tmp_sub_root <- file.path(tempdir(), "test_pi_sub_return")
+    if (dir.exists(tmp_sub_root)) unlink(tmp_sub_root, recursive = TRUE)
+    dir.create(file.path(tmp_sub_root, "g1"), recursive = TRUE)
+    on.exit(unlink(tmp_sub_root, recursive = TRUE), add = TRUE)
+    file.copy(img1, file.path(tmp_sub_root, "g1", "s1.jpg"))
+
+    suppressMessages(suppressWarnings(
+        res_sub <- process_images(tmp_sub_root, subfolder = TRUE, save = FALSE, testing = FALSE)
+    ))
+    expect_type(res_sub, "list")
+    expect_length(res_sub, 1L)
+    expect_s3_class(res_sub[[1]]$morphometrics, "data.frame")
 })
 
 

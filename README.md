@@ -3,6 +3,12 @@
 
 # aforoR <img src="man/figures/logo.png" align="right" height="139" alt="aforoR logo" />
 
+<p class="lead">
+
+<strong>Anàlisi de FORmes d’Otòlits</strong>: Shape Analysis of Fish
+Otoliths and Biological Contours
+</p>
+
 <!-- badges: start -->
 
 [![R-CMD-check](https://github.com/oterium/aforoR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/oterium/aforoR/actions/workflows/R-CMD-check.yaml)
@@ -34,7 +40,7 @@ leaves, statoliths, beaks, and shells.
   analysis.
 - **Curvature Scale Space (CSS)**: Geometric approach for detecting
   inflection points at multiple smoothing scales.
-- **Optimal Point Selection**: Implementation of the Hall &
+- **Optimal Point Selection**: Implementation of the Delaigle, Hall &
   Bathia (2012) algorithm for identifying the most discriminative points
   in functional data.
 - **Batch Processing**: Efficiently process entire directories of images
@@ -58,51 +64,81 @@ library(aforoR)
 
 ### Quick Start
 
-The easiest way to use **aforoR** is the `process_images` function,
-which automates the entire analysis pipeline for a folder containing
-supported image files (`.jpg`, `.jpeg`, `.png`, `.tif`, `.tiff`).
+**aforoR** guarantees 1-to-1 numerical parity between the **automated
+batch pipeline** (`process_images()`) and the **step-by-step manual
+pipeline**. You can test both workflows immediately using the sample
+otolith images bundled with the package:
 
-You can test it immediately using the sample otolith images bundled with
-the package:
+#### 1. Automated Batch Pipeline
 
 ``` r
 library(aforoR)
 
-# 1. Path to bundled sample images (or replace with your own folder)
+# Path to bundled sample images (or replace with your own folder)
 image_folder <- system.file("extdata", package = "aforoR")
 
-# 2. Run the automated pipeline
-# Preprocessing -> Scale Detection -> Contour -> Wavelets -> Morphometrics
+# Run the complete automated pipeline:
+# Scale Detection -> Preprocessing -> Contour -> Distances -> Wavelets -> EFD -> Morphometrics
 results <- process_images(
   folder = image_folder,
-  detect_scale = "auto",   # Automatically detect 1mm scale bars
+  detect_scale = "auto",   # Automatically detect 1 mm scale bars
   start_points = "auto",   # Automatically detect anatomical rostrum
   wavelets = TRUE,         # Compute wavelet coefficients
   ef = TRUE,               # Compute Elliptic Fourier Descriptors
   save = FALSE,            # In-memory evaluation (set TRUE to export CSVs)
-  testing = TRUE           # Generate diagnostic visualizations
+  testing = FALSE          # Set TRUE to generate diagnostic zonal/wavelet JPEGs
 )
 
-# 3. View extracted Basic Morphometrics (Area, Perimeter, Length, Width, Form Factor, etc.)
+# Inspect returned morphometrics and descriptors
 head(results$morphometrics)
+str(results$polar[[1]][c("Distancia_Norm", "Wavelet_5", "elliptic")])
 
-# Or compute basic morphometrics directly on a single bundled sample image:
+# Interactive mode: manually click the scale bar and/or rostrum on each image:
+# process_images(folder = image_folder, detect_scale = "manual", start_points = "manual")
+```
+
+#### 2. Step-by-Step Manual Pipeline (1-to-1 Parity)
+
+``` r
+library(aforoR)
+
 sample_image <- system.file("extdata", "otolith.jpg", package = "aforoR")
-binary_image <- preprocess_image(sample_image)
-contour <- extract_contour(binary_image)
-morpho_metrics <- calculate_morphometrics(contour, pixels_per_mm = 100)
-print(morpho_metrics)
 
-# 4. Interactive mode: manually click the scale bar and/or rostrum on each image:
-# process_images(folder = image_folder, detect_scale = "auto", start_points = "manual")
+# 1. Load image & calibrate scale (use select_scale_bar() for interactive clicking)
+img   <- read_and_process_image(sample_image)
+px_mm <- detect_scale_bar(img, scale_mm = 1)
+
+# 2. Preprocess & extract clockwise contour (align = TRUE for single-specimen PCA alignment)
+binary_img <- preprocess_image(img)
+contour    <- extract_contour(binary_img, align = FALSE)
+
+# Optional: Generalized Procrustes Analysis (GPA) across multiple contours
+# aligned <- align_contours(list(contour1, contour2), n_points = 512)
+
+# 3. Compute descriptors (same numerical output as process_images())
+morpho   <- calculate_morphometrics(contour, pixels_per_mm = px_mm)
+dists    <- calculate_distances(contour, n_points = 512, start_point = "auto")
+wavelets <- calculate_wavelets(dists, n_scales = 9)
+efd      <- calculate_efourier(contour, n_harmonics = 32, norm = TRUE)
+css      <- calculate_css(contour, n_points = 512)
 ```
 
 ------------------------------------------------------------------------
 
 ### Learning Resources (Vignettes)
 
-The package includes detailed tutorials (vignettes) to guide you through
-different analytical scenarios:
+New to `aforoR`? Start with the visual [**Workflow Cheat
+Sheet**](https://oterium.github.io/aforoR/articles/Workflow_Cheatsheet.html)
+([**Download 2-Page
+PDF**](https://oterium.github.io/aforoR/aforoR_cheatsheet.pdf)) mapping
+every automated stage to its step-by-step manual equivalent, or explore
+the full tutorials below:
+
+#### Quick Reference
+
+| Guide | Description |
+|:---|:---|
+| [**aforoR Workflow Cheat Sheet**](https://oterium.github.io/aforoR/articles/Workflow_Cheatsheet.html) ([**PDF**](https://oterium.github.io/aforoR/aforoR_cheatsheet.pdf)) | Visual dual-track map (automated vs. manual), all 21 functions, copy-paste recipes, and pitfalls. |
 
 #### AFORO Classic
 
@@ -119,7 +155,7 @@ different analytical scenarios:
 |:---|:---|
 | [**Detecting Shape Phenotypes**](https://oterium.github.io/aforoR/articles/Phenotypes.html) | Detection of different phenotypes based on shape clustering. |
 | [**Lobe Analysis with Wavelets**](https://oterium.github.io/aforoR/articles/Analyzing_Lobes.html) | Specialized analysis of specific morphological features (lobes). |
-| [**Optimal Point Selection (Hall & Bathia)**](https://oterium.github.io/aforoR/articles/Point_Selection.html) | Sequential point selection for classification using the Hall & Bathia ML algorithm. |
+| [**Optimal Point Selection (Delaigle, Hall & Bathia)**](https://oterium.github.io/aforoR/articles/Point_Selection.html) | Sequential point selection for classification using the Delaigle, Hall & Bathia ML algorithm. |
 | [**Applications of Otolith Size**](https://oterium.github.io/aforoR/articles/Otolith_Morphometry.html) | Guide to calculating basic morphometric measures and modeling allometric relationships. |
 
 #### Bibliography

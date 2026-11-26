@@ -1,0 +1,14 @@
+bibentry(
+  bibtype  = "Manual",
+  header   = "To cite aforoR in publications, please use:",
+  title    = "aforoR: Shape Analysis of Fish Otoliths and Biological Contours",
+  author   = c(
+    person("Jose Luis", "Otero Ferrer"),
+    person("Victor Manuel", "Tuset"),
+    person("Amalia", "Manjabacas"),
+    person("Antoni", "Lombarte")
+  ),
+  year     = if (!is.null(meta$Date) && nzchar(meta$Date)) sub("-.*", "", meta$Date) else "2026",
+  note     = paste("R package version", meta$Version),
+  url      = "https://github.com/oterium/aforoR"
+)

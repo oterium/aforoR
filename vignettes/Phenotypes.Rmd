@@ -27,17 +27,17 @@ Populations contain specimens with different phenotypes. Stock differences can r
 
 In pelagic fishes, such as *Trachurus trachurus*, elongated shapes seems to be linked to exhibiting high swimming activity.
 
-![](images/Phenotypes-01.jpg){style="display:block; margin-left:auto; margin-right:auto;" width="13cm"}
+![Otolith shape phenotype morphological differences across pelagic fish samples](images/Phenotypes-01.jpg){style="display:block; margin-left:auto; margin-right:auto;" width="13cm"}
 
 ## **2. Methods**
 
-Users can used optClust and NbClust packages, and to test different options. Here presented the results using unsupervised machine learning algorithm as kmeans method.
+Users can use the `optClust` and `NbClust` packages to test different clustering options. Below is an example using unsupervised k-means clustering on retained principal components (`DataT1[, 1:9]`):
 
 ``` r
-res<-NbClust([,1:27], distance = "manhattan", min.nc = 2, max.nc = 8,
-             method = "kmeans", index = "all")
-res$Best.partition<-as.factor(res$Best.partition)
+res <- NbClust::NbClust(DataT1[, 1:9], distance = "manhattan", min.nc = 2, max.nc = 8,
+                        method = "kmeans", index = "all")
+res$Best.partition <- as.factor(res$Best.partition)
 res$Best.nc
-Group<-as.data.frame(res$Best.partition)
-TT<-as.data.frame(cbind(DataT1, Group))
+Group <- as.data.frame(res$Best.partition)
+TT <- cbind(DataT1, Group)
 ```

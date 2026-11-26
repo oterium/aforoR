@@ -9,11 +9,8 @@
 #' @param scale_max Integer; the maximum index for the filter window.
 #' @param scale_j Integer >= 1; the current decomposition scale index.
 #' @return A numeric matrix of dimensions (1 x length(signal)) containing the convolution result.
-#' @export
-#' @examples
-#' sig <- rnorm(512)
-#' bspline_filter <- c(0.0625, 0.25, 0.375, 0.25, 0.0625)
-#' res <- wavelet_atrous_1d(sig, bspline_filter, -2, 2, 1)
+#' @keywords internal
+#' @noRd
 wavelet_atrous_1d <- function(signal, filter_weights, scale_min, scale_max, scale_j) {
   # Input validation
   if (!is.numeric(signal) || !is.numeric(filter_weights)) {
@@ -95,13 +92,8 @@ wavelet_atrous_1d <- function(signal, filter_weights, scale_min, scale_max, scal
 #'               approximation coefficients (low-frequency smoothed outline).
 #' @return A matrix of dimensions (n_scales x length(signal)) containing the
 #'         coefficients for each scale.
-#' @export
-#' @examples
-#' # Decompose a signal into 9 scales
-#' sig <- rnorm(512)
-#' n_scales <- 9
-#' wavelets <- wavelet_spline_transform(sig, n_scales)
-#' dim(wavelets)
+#' @keywords internal
+#' @noRd
 wavelet_spline_transform <- function(signal, n_scales, detail = TRUE) {
   # Input validation
   if (!is.numeric(signal)) {
@@ -158,60 +150,75 @@ wavelet_spline_transform <- function(signal, n_scales, detail = TRUE) {
   return(coeffs_matrix)
 }
 
-#' Calculate Wavelet Analysis for Distance Data
+#' Calculate Multi-Scale Wavelets
 #'
-#' Performs multi-scale wavelet decomposition on normalized distance data
-#' (polar or perimeter). This is useful for capturing shape variation at
-#' different frequencies.
+#' Performs multi-scale stationary wavelet decomposition using cubic B-splines
+#' (the "à trous" algorithm). Accepts either a normalized distance list produced by
+#' \code{\link{calculate_distances}} or a raw 1D numeric signal vector.
 #'
-#' @param distances A list from \code{calculate_distances()} containing normalized data.
-#' @param n_scales Number of wavelet scales to extract (default: 9).
-#' @param detail Logical; if TRUE (default), returns wavelet detail
-#'               coefficients (high-to-medium frequency differences between
-#'               scales, centered around zero). If FALSE, returns smoothed
-#'               approximation coefficients.
-#' @return A list with wavelet coefficients for 'polar' and 'perimeter' components.
+#' @param data Either a list from \code{\link{calculate_distances}} containing
+#'             normalized \code{polar} and \code{perimeter} components, or a numeric
+#'             vector representing a 1D closed signal.
+#' @param n_scales Positive integer specifying the number of wavelet scales to
+#'                 extract (default: 9).
+#' @param detail Logical; if \code{TRUE} (default), returns wavelet detail coefficients
+#'               (high-to-medium frequency differences between scales, centered around
+#'               zero, capturing localized features such as lobation). If \code{FALSE},
+#'               returns smoothed approximation coefficients.
+#' @return When \code{data} is a distance list from \code{\link{calculate_distances}},
+#'         returns a list with \code{polar} and \code{perimeter} coefficient matrices
+#'         (\code{n_scales x n_points}). When \code{data} is a numeric vector, returns
+#'         a numeric matrix of dimensions \code{n_scales x length(data)}.
 #' @export
 #' @examples
-#' # Example using calculated distances from an otolith contour:
+#' # 1. Example using calculated distances from an otolith contour:
 #' image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
 #' binary_img <- preprocess_image(image_path)
 #' contour <- extract_contour(binary_img)
 #' distances <- calculate_distances(contour)
-#' wavelets <- calculate_wavelets_analysis(distances, n_scales = 5)
+#' wavelets <- calculate_wavelets(distances, n_scales = 5)
 #' str(wavelets)
-#' @seealso \code{\link{wavelet_spline_transform}}
-calculate_wavelets_analysis <- function(distances, n_scales = 9,
-                                        detail = TRUE) {
-  if (!is.list(distances)) {
-    stop("distances must be a list")
-  }
-
-  if (!all(c("polar", "perimeter") %in% names(distances))) {
-    stop("distances must contain 'polar' and 'perimeter' components")
-  }
-
-  if (!is.numeric(n_scales) || length(n_scales) != 1 || is.na(n_scales) || is.infinite(n_scales) || n_scales <= 0 || n_scales != as.integer(n_scales)) {
+#'
+#' # 2. Example using a raw 1D numeric signal:
+#' sig <- sin(seq(0, 2 * pi, length.out = 512))
+#' wav_1d <- calculate_wavelets(sig, n_scales = 5)
+#' dim(wav_1d)
+calculate_wavelets <- function(data, n_scales = 9, detail = TRUE) {
+  if (!is.numeric(n_scales) || length(n_scales) != 1 || is.na(n_scales) ||
+      is.infinite(n_scales) || n_scales <= 0 || n_scales != as.integer(n_scales)) {
     stop("n_scales must be a positive integer")
   }
+  n_scales <- as.integer(n_scales)
 
   if (!is.logical(detail) || length(detail) != 1 || is.na(detail)) {
     stop("detail must be a logical value (TRUE or FALSE)")
   }
 
-  if (!("normalized" %in% names(distances$polar)) ||
-    !("normalized" %in% names(distances$perimeter))) {
-    stop("distances must contain normalized components")
+  if (is.numeric(data)) {
+    return(wavelet_spline_transform(data, n_scales = n_scales, detail = detail))
+  }
+
+  if (!is.list(data)) {
+    stop("data must be a numeric vector or a list from calculate_distances() containing 'polar' and 'perimeter' components")
+  }
+
+  if (!all(c("polar", "perimeter") %in% names(data))) {
+    stop("data must contain 'polar' and 'perimeter' components")
+  }
+
+  if (!("normalized" %in% names(data$polar)) ||
+      !("normalized" %in% names(data$perimeter))) {
+    stop("data must contain normalized components")
   }
 
   tryCatch(
     {
       wavelets_polar <- wavelet_spline_transform(
-        distances$polar$normalized, n_scales,
+        data$polar$normalized, n_scales,
         detail = detail
       )
       wavelets_perimeter <- wavelet_spline_transform(
-        distances$perimeter$normalized, n_scales,
+        data$perimeter$normalized, n_scales,
         detail = detail
       )
 

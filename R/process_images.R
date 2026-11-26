@@ -2,17 +2,30 @@
 #'
 #' Exports analysis results including distances, wavelets, and coordinates to CSV files.
 #'
-#' @param analysis_results A list containing all analysis results for multiple images.
+#' @param analysis_results A list of standardized result structures (e.g., built via
+#'                         \code{\link{create_result_structure}} or extracted from
+#'                         \code{process_images(..., save = FALSE)$polar}).
 #' @param output_dir The directory to save CSV files.
 #' @param result_type A string indicating the type of results ("polar" or "perimeter").
+#' @details
+#' Writes semicolon-separated tables (\code{sep = ";"}, \code{dec = "."}) into
+#' \code{output_dir}: \code{DistanciaEN.csv}, \code{Distancia_NormEN.csv},
+#' \code{Wavelet_<k>EN.csv} (one file per scale if wavelets are included),
+#' \code{Coords.csv}, and \code{EllipticCoeEN.csv} (if elliptic Fourier
+#' coefficients are included).
 #' @return An invisible NULL, called for its side effect of writing analysis CSV files.
 #' @importFrom utils write.table
 #' @export
 #' @examples
-#' \dontrun{
-#' # Assuming analysis_results is a list with output from calculate_distances etc.
-#' save_analysis_results(analysis_results, tempdir(), "polar")
-#' }
+#' image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
+#' cnt <- extract_contour(preprocess_image(image_path))
+#' dists <- calculate_distances(cnt, n_points = 128)
+#' wavs <- calculate_wavelets(dists, n_scales = 5)
+#' res_item <- create_result_structure(dists, wavs, "otolith.jpg", result_type = "polar")
+#' out_tmp <- file.path(tempdir(), "aforoR_save_demo")
+#' save_analysis_results(list(res_item), out_tmp, result_type = "polar")
+#' list.files(out_tmp)
+#' unlink(out_tmp, recursive = TRUE)
 save_analysis_results <- function(analysis_results, output_dir,
                                   result_type = "polar") {
   if (!is.list(analysis_results)) {
@@ -133,15 +146,17 @@ write_analysis_csv <- function(data, filename, row_names) {
   write.table(data, file = filename, dec = ".", sep = ";", col.names = FALSE)
 }
 
-.setup_directories_and_files <- function(folder, coordinates = "both") {
+.setup_directories_and_files <- function(folder, coordinates = "both", create_dirs = TRUE) {
   polar_dir <- file.path(folder, "Polar")
   cartesian_dir <- file.path(folder, "Cartesian")
 
-  if (coordinates %in% c("both", "polar")) {
-    if (!dir.exists(polar_dir)) dir.create(polar_dir, recursive = TRUE)
-  }
-  if (coordinates %in% c("both", "cartesian")) {
-    if (!dir.exists(cartesian_dir)) dir.create(cartesian_dir, recursive = TRUE)
+  if (isTRUE(create_dirs)) {
+    if (coordinates %in% c("both", "polar")) {
+      if (!dir.exists(polar_dir)) dir.create(polar_dir, recursive = TRUE)
+    }
+    if (coordinates %in% c("both", "cartesian")) {
+      if (!dir.exists(cartesian_dir)) dir.create(cartesian_dir, recursive = TRUE)
+    }
   }
 
   imag <- list.files(folder, pattern = "(?i)\\.(jpe?g|png|tiff?)$", full.names = TRUE)
@@ -170,21 +185,13 @@ write_analysis_csv <- function(data, filename, row_names) {
     current_pixels_per_mm <- as.numeric(manual_scale)
     scale_info <- attr(manual_scale, "scale_info")
   } else if (is_auto_scale) {
-    img_grey <- if (EBImage::colorMode(img_raw) != EBImage::Grayscale) {
-      EBImage::channel(img_raw, "grey")
-    } else {
-      img_raw
-    }
-    thresh_scale <- EBImage::otsu(img_grey)
-    binary_scale <- img_grey > thresh_scale
-    detected_px_per_mm <- find_scale_bar_length(binary_scale, scale_mm = scale_mm, raw_image = img_raw)
+    detected_px_per_mm <- detect_scale_bar(img_raw, scale_mm = scale_mm)
     if (!is.null(detected_px_per_mm)) {
       current_pixels_per_mm <- detected_px_per_mm
       scale_info <- attr(detected_px_per_mm, "scale_info")
     } else if (warn_on_missing_scale) {
       warning(paste("Scale bar not found for image", basename(image_file), ". Using unscaled values."))
     }
-    rm(img_grey, binary_scale)
   }
 
   binary_image <- preprocess_image(
@@ -226,7 +233,11 @@ write_analysis_csv <- function(data, filename, row_names) {
       cl,
       c(".process_single_image_worker", ".extract_image_contour_and_scale",
         ".render_zonal_and_wavelet_plots", ".resolve_contour_and_start",
-        "find_scale_bar_length", "calculate_adaptive_threshold", "read_and_process_image"),
+        ".validate_contour_matrix", ".coo_align", ".coo_ensure_clockwise",
+        ".coo_interpolate", "find_scale_bar_length", "detect_scale_bar",
+        "calculate_adaptive_threshold", "read_and_process_image",
+        "calculate_efourier", "calculate_wavelets", "wavelet_spline_transform",
+        "wavelet_atrous_1d", "regularradius", "dper", "ild"),
       envir = environment(process_images)
     )
 
@@ -283,9 +294,9 @@ write_analysis_csv <- function(data, filename, row_names) {
       return(NULL)
     }
 
-    coef_e <- if (ef) .efourier(contorno_raw, n_harmonics, norm = TRUE) else NULL
+    coef_e <- if (ef) calculate_efourier(contorno_raw, n_harmonics = n_harmonics, norm = TRUE) else NULL
     distances <- calculate_distances(contorno_raw, n_points = n_points, start_point = start_point)
-    wavelet_results <- if (wavelets) calculate_wavelets_analysis(distances, n_scales = floor(log2(n_points)), detail = TRUE) else NULL
+    wavelet_results <- if (wavelets) calculate_wavelets(distances, n_scales = floor(log2(n_points)), detail = TRUE) else NULL
 
     morpho <- calculate_morphometrics(contorno_raw, current_pixels_per_mm)
     morpho$Image <- basename(image_file)
@@ -313,8 +324,8 @@ write_analysis_csv <- function(data, filename, row_names) {
     }
     rm(img_raw)
 
-    res_polar <- if (save && do_polar) create_result_structure(distances$polar, wavelet_results$polar, basename(image_file), coef_e, "polar") else NULL
-    res_cart  <- if (save && do_cart)  create_result_structure(distances$perimeter, wavelet_results$perimeter, basename(image_file), coef_e, "perimeter") else NULL
+    res_polar <- if (do_polar) create_result_structure(distances$polar, wavelet_results$polar, basename(image_file), coef_e, "polar") else NULL
+    res_cart  <- if (do_cart)  create_result_structure(distances$perimeter, wavelet_results$perimeter, basename(image_file), coef_e, "perimeter") else NULL
 
     list(
       image = basename(image_file),
@@ -329,14 +340,15 @@ write_analysis_csv <- function(data, filename, row_names) {
   })
 }
 
-.apply_gpa_alignment <- function(contours_raw, valid_indices, procrustes, n_points) {
+.apply_gpa_alignment <- function(contours_raw, valid_indices, procrustes, n_points, start_points = NULL) {
   contours_to_process <- contours_raw
   if (procrustes && length(valid_indices) > 1) {
     message("\nPhase 1.5: Applying Generalized Procrustes Analysis (GPA)...")
-    valid_contours <- lapply(contours_raw[valid_indices], function(c) .coo_interpolate(c, n_points))
+    valid_starts <- if (is.null(start_points)) "auto" else start_points[valid_indices]
     out_aligned <- tryCatch(
-      .procrustes_align(valid_contours),
+      align_contours(contours_raw[valid_indices], n_points = n_points, start_points = valid_starts),
       error = function(e) {
+        valid_contours <- lapply(contours_raw[valid_indices], function(c) .coo_interpolate(c, n_points))
         lapply(valid_contours, .coo_align)
       }
     )
@@ -351,12 +363,15 @@ write_analysis_csv <- function(data, filename, row_names) {
   contours_to_process
 }
 
-.save_batch_csv_results <- function(result, result2, morpho_results, polar_dir, cartesian_dir, coordinates = "both") {
+.build_morpho_df <- function(morpho_results) {
   morpho_results <- morpho_results[!sapply(morpho_results, is.null)]
-  morpho_df <- if (length(morpho_results) > 0) {
-    df <- do.call(rbind, lapply(morpho_results, as.data.frame))
-    df[, c("Image", setdiff(names(df), "Image"))]
-  } else NULL
+  if (length(morpho_results) == 0) return(NULL)
+  df <- do.call(rbind, lapply(morpho_results, as.data.frame))
+  df[, c("Image", setdiff(names(df), "Image")), drop = FALSE]
+}
+
+.save_batch_csv_results <- function(result, result2, morpho_results, polar_dir, cartesian_dir, coordinates = "both") {
+  morpho_df <- .build_morpho_df(morpho_results)
 
   if (coordinates %in% c("both", "polar")) {
     result <- result[!sapply(result, is.null)]
@@ -386,7 +401,9 @@ write_analysis_csv <- function(data, filename, row_names) {
 #'
 #' @param folder A string specifying the path to the folder containing images. Supported formats include `.jpg`, `.jpeg`, `.png`, `.tif`, and `.tiff`.
 #' @param subfolder A logical value indicating whether to recursively process subfolders. Default is FALSE.
-#' @param threshold A numeric value for binarization. If not provided, the Otsu method is used.
+#' @param threshold A numeric value (0-1) for fixed binarization. If \code{NULL} (default),
+#'                  binarization is controlled automatically by \code{threshold_method}
+#'                  (default: \code{"adaptive"} three-class Otsu).
 #' @param wavelets A logical value indicating whether to obtain wavelets. Default is TRUE.
 #' @param ef A logical value indicating whether to obtain elliptic Fourier descriptors. Default is TRUE.
 #' @param testing A logical value indicating whether to save diagnostic test images. Default is TRUE.
@@ -399,7 +416,7 @@ write_analysis_csv <- function(data, filename, row_names) {
 #'     \item \code{"none"} (default): Scale bar detection is disabled (uses
 #'           \code{pixels_per_mm} if provided, or outputs measurements in pixels).
 #'     \item \code{"auto"}: Automatically detects the calibration scale bar
-#'           in each image and measures its exact physical pixel span via \code{find_scale_bar_length()}.
+#'           in each image and measures its exact physical pixel span via \code{\link{detect_scale_bar}}.
 #'     \item \code{"manual"}: Interactive mouse calibration mode. Sequentially displays each image
 #'           so the user can click the start and end points of the calibration scale bar with the mouse
 #'           via \code{\link{select_scale_bar}} (without snapping). Useful as a fallback when automatic
@@ -417,7 +434,7 @@ write_analysis_csv <- function(data, filename, row_names) {
 #' @param n_harmonics Number of elliptic Fourier harmonics to calculate (default: 32).
 #' @param n_points Target number of points for resampling (default: 512).
 #' @param scale_mm Total length in mm of the scale bar for detection (default: 1).
-#' @param procrustes A logical value indicating whether to apply Generalized Procrustes Analysis (GPA) to align all extracted contours before calculating shape descriptors. Default is FALSE.
+#' @param procrustes A logical value indicating whether to apply Generalized Procrustes Analysis (GPA) via \code{\link{align_contours}} (reordering every contour to its homologous \code{start_points} prior to alignment) before calculating shape descriptors. Physical morphometrics are always computed on the original unscaled contours. Default is FALSE.
 #' @param cores Number of CPU cores to use for parallel processing. If NULL (default) or <= 1, processing is sequential.
 #' @param plot_width Width in pixels for diagnostic JPEG images (default: 1200).
 #' @param plot_height Height in pixels for diagnostic JPEG images (default: 800).
@@ -452,8 +469,9 @@ write_analysis_csv <- function(data, filename, row_names) {
 #'         Uses the fixed \code{pixels_per_mm} argument if supplied, or reports morphometrics in \code{px}.
 #'   \item \strong{Automatic detection (\code{detect_scale = "auto"})}:
 #'         Automatically segments the calibration bar (supporting white, dark-on-plaque, and pure red
-#'         bars in horizontal or vertical orientation) and measures its exact tip-to-tip pixel span,
-#'         marking both physical endpoints (\code{x}) on the diagnostic \code{zonal_*.jpg} image.
+#'         bars in horizontal or vertical orientation) and measures its exact tip-to-tip pixel span via
+#'         \code{\link{detect_scale_bar}}, marking both physical endpoints (\code{x}) on the diagnostic
+#'         \code{zonal_*.jpg} image.
 #'   \item \strong{Interactive manual selection (\code{detect_scale = "manual"})}:
 #'         Opens each image sequentially and prompts the user to click the two endpoints (start and end)
 #'         of the scale bar with the mouse via \code{\link{select_scale_bar}} (no contour snapping).
@@ -486,7 +504,15 @@ write_analysis_csv <- function(data, filename, row_names) {
 #'         folder at a time with \code{subfolder = FALSE}).
 #' }
 #' }
-#' @return Invisible NULL. The function is used for its side effects (creating files).
+#' @return Invisibly returns a named list with:
+#'   \itemize{
+#'     \item \code{morphometrics}: A \code{data.frame} of geometric measurements (matching \code{MorphometricsEN.csv}).
+#'     \item \code{polar}: A named list of polar result structures (when \code{coordinates \%in\% c("both", "polar")}).
+#'     \item \code{perimeter}: A named list of perimeter result structures (when \code{coordinates \%in\% c("both", "cartesian")}).
+#'     \item \code{contours}: A named list of extracted (or GPA-aligned) contour matrices.
+#'   }
+#'   When \code{subfolder = TRUE}, invisibly returns a named list of per-folder result lists.
+#'   When \code{save = TRUE} or \code{testing = TRUE}, also writes CSV tables and diagnostic JPEG files to disk.
 #' @export
 #' @examples
 #' # 1. Example using sample otolith images bundled with aforoR:
@@ -499,22 +525,23 @@ write_analysis_csv <- function(data, filename, row_names) {
 #'
 #' \donttest{
 #' # Run the complete automated pipeline (scale detection, contour, wavelets, EFD):
-#' process_images(
+#' res <- process_images(
 #'   folder = temp_demo,
 #'   detect_scale = "auto",
 #'   start_points = "auto",
 #'   save = TRUE,
 #'   testing = FALSE
 #' )
+#' head(res$morphometrics)
 #' }
 #'
-#' \dontrun{
-#' # 2. Interactive mode: manually click scale bar endpoints and/or rostrum:
-#' process_images(
-#'   folder = temp_demo,
-#'   detect_scale = "auto",
-#'   start_points = "manual"
-#' )
+#' if (interactive()) {
+#'   # 2. Interactive mode: manually click scale bar endpoints and/or rostrum:
+#'   process_images(
+#'     folder = temp_demo,
+#'     detect_scale = "auto",
+#'     start_points = "manual"
+#'   )
 #' }
 #'
 #' # Clean up demo directory:
@@ -601,9 +628,10 @@ process_images <- function(folder, subfolder = FALSE, threshold = NULL,
       warning(paste("No subfolders containing supported images found in:", folder))
       return(invisible(NULL))
     }
+    subfolder_results <- list()
     for (d in dirs_with_images) {
       message(paste("\n--- Processing subfolder:", d, "---"))
-      process_images(
+      subfolder_results[[d]] <- process_images(
         folder = d, subfolder = FALSE, threshold = threshold,
         wavelets = wavelets, ef = ef, testing = testing,
         coordinates = coordinates, save = save,
@@ -620,11 +648,12 @@ process_images <- function(folder, subfolder = FALSE, threshold = NULL,
         start_points = start_points
       )
     }
-    return(invisible(NULL))
+    return(invisible(subfolder_results))
   }
 
   tryCatch({
-    setup_data <- .setup_directories_and_files(folder, coordinates = coordinates)
+    setup_data <- .setup_directories_and_files(folder, coordinates = coordinates,
+                                               create_dirs = isTRUE(save) || isTRUE(testing))
     if (is.null(setup_data)) return(invisible(NULL))
 
     imag <- setup_data$imag
@@ -696,7 +725,9 @@ process_images <- function(folder, subfolder = FALSE, threshold = NULL,
 
     # Determine parallelization
     use_parallel <- !is.null(cores) && cores > 1 && n_imgs > 1
-    actual_cores <- if (use_parallel) min(as.integer(cores), n_imgs, parallel::detectCores()) else 1L
+    detected_cores <- parallel::detectCores()
+    max_cores <- if (is.na(detected_cores) || detected_cores < 1L) 1L else as.integer(detected_cores)
+    actual_cores <- if (use_parallel) min(as.integer(cores), n_imgs, max_cores) else 1L
     chk_limit <- tolower(Sys.getenv("_R_CHECK_LIMIT_CORES_", ""))
     if (use_parallel && nzchar(chk_limit) && chk_limit != "false") {
       actual_cores <- min(actual_cores, 2L)
@@ -744,15 +775,27 @@ process_images <- function(folder, subfolder = FALSE, threshold = NULL,
         return(invisible(NULL))
       }
 
-      result_polar <- lapply(processed_list, function(x) x$polar)
-      result_cart  <- lapply(processed_list, function(x) x$perimeter)
+      do_polar <- coordinates %in% c("both", "polar")
+      do_cart  <- coordinates %in% c("both", "cartesian")
+
+      img_names    <- sapply(processed_list, function(x) x$image)
+      result_polar <- stats::setNames(lapply(processed_list, function(x) x$polar), img_names)
+      result_cart  <- stats::setNames(lapply(processed_list, function(x) x$perimeter), img_names)
       morpho_list  <- lapply(processed_list, function(x) x$morpho)
+      contours_out <- stats::setNames(lapply(processed_list, function(x) x$contour), img_names)
 
       if (save) {
         .save_batch_csv_results(result_polar, result_cart, morpho_list,
                                 setup_data$polar_dir, setup_data$cartesian_dir,
                                 coordinates = coordinates)
       }
+
+      return(invisible(list(
+        morphometrics = .build_morpho_df(morpho_list),
+        polar = if (do_polar) result_polar else NULL,
+        perimeter = if (do_cart) result_cart else NULL,
+        contours = contours_out
+      )))
 
     } else {
       # PROCRUSTES (GPA) PATH
@@ -790,12 +833,13 @@ process_images <- function(folder, subfolder = FALSE, threshold = NULL,
       px_list <- lapply(extr_list, function(x) x$px)
       st_list <- lapply(extr_list, function(x) x$start_point)
 
-      contours_to_process <- .apply_gpa_alignment(contours_raw, valid_indices, procrustes = TRUE, n_points = n_points)
+      contours_to_process <- .apply_gpa_alignment(contours_raw, valid_indices, procrustes = TRUE, n_points = n_points, start_points = st_list)
 
       message("\nPhase 2: Calculating shape descriptors on GPA-aligned contours...")
       result_polar <- list()
       result_cart  <- list()
       morpho_list  <- list()
+      contours_out <- list()
 
       do_polar <- coordinates %in% c("both", "polar")
       do_cart  <- coordinates %in% c("both", "cartesian")
@@ -805,35 +849,34 @@ process_images <- function(folder, subfolder = FALSE, threshold = NULL,
       for (idx_counter in seq_along(valid_indices)) {
         utils::setTxtProgressBar(pb2, idx_counter)
         i <- valid_indices[idx_counter]
+        img_base <- basename(imag[i])
         c_proc <- contours_to_process[[i]]
         c_raw  <- contours_raw[[i]]
         cur_px <- px_list[[i]]
-        st_pt  <- st_list[[i]]
 
-        coef_e <- if (ef) .efourier(c_proc, n_harmonics, norm = FALSE) else NULL
-        distances <- calculate_distances(c_proc, n_points = n_points, start_point = st_pt)
-        wavelet_results <- if (wavelets) calculate_wavelets_analysis(distances, n_scales = floor(log2(n_points)), detail = TRUE) else NULL
+        coef_e <- if (ef) calculate_efourier(c_proc, n_harmonics = n_harmonics, norm = FALSE) else NULL
+        distances <- calculate_distances(c_proc, n_points = n_points, start_point = 1L)
+        wavelet_results <- if (wavelets) calculate_wavelets(distances, n_scales = floor(log2(n_points)), detail = TRUE) else NULL
         morpho <- calculate_morphometrics(c_raw, cur_px)
-        morpho$Image <- basename(imag[i])
+        morpho$Image <- img_base
         morpho_list[[length(morpho_list) + 1]] <- morpho
+        contours_out[[img_base]] <- c_proc
 
-        if (save) {
-          if (do_polar) result_polar[[length(result_polar) + 1]] <- create_result_structure(distances$polar, wavelet_results$polar, basename(imag[i]), coef_e, "polar")
-          if (do_cart)  result_cart[[length(result_cart) + 1]]   <- create_result_structure(distances$perimeter, wavelet_results$perimeter, basename(imag[i]), coef_e, "perimeter")
-        }
+        if (do_polar) result_polar[[img_base]] <- create_result_structure(distances$polar, wavelet_results$polar, img_base, coef_e, "polar")
+        if (do_cart)  result_cart[[img_base]]  <- create_result_structure(distances$perimeter, wavelet_results$perimeter, img_base, coef_e, "perimeter")
 
         if (testing) {
           if (do_polar) {
             save_visualization(
               image = NULL, distances = distances, wavelets = wavelet_results,
-              image_name = basename(imag[i]), output_dir = setup_data$polar_dir,
+              image_name = img_base, output_dir = setup_data$polar_dir,
               plot_width = plot_width, plot_height = plot_height, plot_res = plot_res
             )
           }
           if (do_cart) {
             save_visualization_perimeter(
               image = NULL, distances = distances, wavelets = wavelet_results,
-              image_name = basename(imag[i]), output_dir = setup_data$cartesian_dir,
+              image_name = img_base, output_dir = setup_data$cartesian_dir,
               plot_width = plot_width, plot_height = plot_height, plot_res = plot_res
             )
           }
@@ -846,6 +889,13 @@ process_images <- function(folder, subfolder = FALSE, threshold = NULL,
                                 setup_data$polar_dir, setup_data$cartesian_dir,
                                 coordinates = coordinates)
       }
+
+      return(invisible(list(
+        morphometrics = .build_morpho_df(morpho_list),
+        polar = if (do_polar) result_polar else NULL,
+        perimeter = if (do_cart) result_cart else NULL,
+        contours = contours_out
+      )))
     }
   }, error = function(e) {
     stop(paste("Error in process_images:", e$message))
@@ -854,19 +904,24 @@ process_images <- function(folder, subfolder = FALSE, threshold = NULL,
 
 #' Create Standardized Analysis Result Structure
 #'
-#' Creates a standardized result structure for storing analysis data.
+#' Creates a standardized result structure for storing analysis data. Accepts either
+#' the full lists returned by \code{\link{calculate_distances}} and
+#' \code{\link{calculate_wavelets}} or their \code{polar}/\code{perimeter} sub-components.
 #'
-#' @param distances The distance data (polar or perimeter).
-#' @param wavelets The wavelet analysis results.
+#' @param distances Output from \code{\link{calculate_distances}} or its \code{$polar}/\code{$perimeter} component.
+#' @param wavelets Output from \code{\link{calculate_wavelets}}, a coefficient matrix/vector for a single coordinate system, or \code{NULL}.
 #' @param image_name The name of the processed image.
-#' @param elliptic_coef The elliptic Fourier coefficients (optional).
-#' @param result_type The type of result ("polar" or "perimeter").
+#' @param elliptic_coef The elliptic Fourier coefficients from \code{\link{calculate_efourier}} (optional).
+#' @param result_type The type of result (\code{"polar"} or \code{"perimeter"}).
 #' @return A list containing the structured analysis results.
 #' @export
 #' @examples
-#' dists <- list(radii = runif(512), dist = runif(512), normalized = runif(512))
-#' res <- create_result_structure(dists, NULL, "sample", result_type = "polar")
-#' str(res)
+#' image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
+#' cnt <- extract_contour(preprocess_image(image_path))
+#' dists <- calculate_distances(cnt, n_points = 128)
+#' wavs <- calculate_wavelets(dists, n_scales = 5)
+#' res <- create_result_structure(dists, wavs, "otolith.jpg", result_type = "polar")
+#' str(res[c("nombre", "Distancia_Norm", "Wavelet_5")])
 create_result_structure <- function(distances, wavelets, image_name,
                                     elliptic_coef = NULL,
                                     result_type = "polar") {
@@ -882,6 +937,18 @@ create_result_structure <- function(distances, wavelets, image_name,
     stop("result_type must be either 'polar' or 'perimeter'")
   }
 
+  if (all(c("polar", "perimeter") %in% names(distances)) && is.list(distances[[result_type]])) {
+    distances <- distances[[result_type]]
+  }
+
+  if (!is.null(wavelets) && is.list(wavelets) && !is.data.frame(wavelets)) {
+    if (result_type %in% names(wavelets)) {
+      wavelets <- wavelets[[result_type]]
+    } else {
+      stop("wavelets must be a matrix, data.frame, numeric vector, list from calculate_wavelets(), or NULL")
+    }
+  }
+
   result <- list(
     Distancia = if (result_type == "polar") distances$radii else distances$dist,
     Distancia_Norm = distances$normalized,
@@ -889,10 +956,10 @@ create_result_structure <- function(distances, wavelets, image_name,
   )
 
   if (!is.null(wavelets)) {
-    if (is.vector(wavelets)) {
+    if (is.atomic(wavelets) && is.vector(wavelets)) {
       wavelets <- matrix(wavelets, nrow = 1)
     } else if (!is.matrix(wavelets) && !is.data.frame(wavelets)) {
-      stop("wavelets must be a matrix, data.frame, vector, or NULL")
+      stop("wavelets must be a matrix, data.frame, numeric vector, list from calculate_wavelets(), or NULL")
     }
     for (i in seq_len(nrow(wavelets))) {
       result[[paste0("Wavelet_", i)]] <- wavelets[i, ]

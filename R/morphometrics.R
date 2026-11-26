@@ -6,8 +6,15 @@
 #' value is provided.
 #'
 #' @param contour A matrix or data.frame with 'X' and 'Y' columns representing the contour.
-#' @param pixels_per_mm A numeric value specifying the number of pixels per millimeter.
+#' @param pixels_per_mm A numeric value specifying the number of pixels per millimeter
+#'                      (e.g., from \code{\link{detect_scale_bar}} or \code{\link{select_scale_bar}}).
 #'                      If NULL (default), measurements are returned in pixels.
+#' @details
+#' Following Tuset et al. (2021), \code{calculate_morphometrics()} focuses on direct
+#' geometric measurements and robust Feret/PCA dimensions rather than composite
+#' classical shape ratios, avoiding scale-dependent redundancy. Any numeric scalar
+#' returned by \code{\link{detect_scale_bar}} or \code{\link{select_scale_bar}} can
+#' be passed directly to \code{pixels_per_mm}.
 #' @return A named list containing:
 #'   \itemize{
 #'     \item \code{Area}: Surface area of the otolith.
@@ -21,14 +28,11 @@
 #'   }
 #' @export
 #' @examples
-#' # Example using the built-in Aphanopus dataset
-#' data(Aphanopus)
-#' # Note: For internal calculation, you would typically pass the raw coordinates.
-#' # Here we illustrate the function with sample coordinates from the package:
 #' image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
+#' px_mm <- detect_scale_bar(image_path, scale_mm = 1)
 #' binary_img <- preprocess_image(image_path)
 #' contour <- extract_contour(binary_img)
-#' metrics <- calculate_morphometrics(contour, pixels_per_mm = 100)
+#' metrics <- calculate_morphometrics(contour, pixels_per_mm = if (is.null(px_mm)) 100 else px_mm)
 #' print(metrics)
 calculate_morphometrics <- function(contour, pixels_per_mm = NULL) {
     # Input validation
@@ -116,12 +120,13 @@ calculate_morphometrics <- function(contour, pixels_per_mm = NULL) {
 
     # Apply scale if provided
     if (!is.null(pixels_per_mm)) {
-        area <- area_px / (pixels_per_mm^2)
-        perimeter <- perimeter_px / pixels_per_mm
-        length_val <- length_px / pixels_per_mm
-        width_val <- width_px / pixels_per_mm
-        feret_max_val <- feret_max_px / pixels_per_mm
-        feret_min_val <- feret_min_px / pixels_per_mm
+        px_mm <- as.numeric(pixels_per_mm)
+        area <- area_px / (px_mm^2)
+        perimeter <- perimeter_px / px_mm
+        length_val <- length_px / px_mm
+        width_val <- width_px / px_mm
+        feret_max_val <- feret_max_px / px_mm
+        feret_min_val <- feret_min_px / px_mm
         units <- "mm"
     } else {
         area <- area_px

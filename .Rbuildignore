@@ -4,7 +4,9 @@
 ^LICENSE\.md$
 ^\.github$
 ^AFOROR\.R$
-^Rplots\.pdf$
+(^|/)Rplots\.pdf$
+^aforoR_.*\.tar\.gz$
+^inst/extdata/(Polar|Cartesian)$
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$
@@ -24,4 +26,3 @@
 ^tests/test_adversarial.*$
 ^tests/test_e2e_runner\.R$
 ^\.licenses$
-

@@ -1,4 +1,4 @@
-url: "https://oterium.github.io/aforoR"
+url: "https://oterium.github.io/aforoR/"
 
 template:
   bslib:
@@ -16,12 +16,15 @@ template:
 
 navbar:
   structure:
-    left: [intro, reference, classic, experimental, bibliography]
+    left: [intro, cheatsheet, reference, classic, experimental, bibliography]
     right: [github, search]
   components:
     intro:
       text: "aforoR"
       href: index.html
+    cheatsheet:
+      text: "Cheat Sheet"
+      href: articles/Workflow_Cheatsheet.html
     reference:
       text: "Functions"
       href: reference/index.html
@@ -45,18 +48,20 @@ navbar:
           href: articles/Phenotypes.html
         - text: "Lobe Analysis with Wavelets"
           href: articles/Analyzing_Lobes.html
-        - text: "Optimal Point Selection (Hall & Bathia)"
+        - text: "Optimal Point Selection (Delaigle, Hall & Bathia)"
           href: articles/Point_Selection.html
         - text: "Applications of Otolith Size"
           href: articles/Otolith_Morphometry.html
     bibliography:
       text: "Bibliography"
       href: articles/References.html
-    points:
-      text: "Point Selection"
-      href: reference/select_points_hall.html
 
 articles:
+  - title: "Quick Reference"
+    desc: "Visual workflow map, recipes, and function cheat sheet"
+    contents:
+      - Workflow_Cheatsheet
+
   - title: "AFORO Classic"
     desc: "Original AFORO Methodology"
     contents:
@@ -79,39 +84,41 @@ articles:
 
 reference:
   - title: "Main Workflow"
-    desc: "Functions for the complete analysis pipeline"
+    desc: "Automated batch pipeline orchestrator"
     contents:
       - process_images
 
-  - title: "Image Processing"
-    desc: "Functions for image manipulation and contour extraction"
+  - title: "Image Processing & Alignment"
+    desc: "Step-by-step preprocessing, scale calibration, contour extraction, and alignment"
     contents:
-      - preprocess_image
       - read_and_process_image
+      - preprocess_image
       - extract_contour
+      - align_contours
+      - detect_scale_bar
+      - select_scale_bar
+      - select_starting_point
 
   - title: "Shape Analysis"
-    desc: "Functions for calculating shape descriptors"
+    desc: "Shape descriptors, wavelets, Fourier analysis, curvature, and morphometrics"
     contents:
       - calculate_distances
+      - calculate_wavelets
+      - calculate_efourier
       - calculate_morphometrics
+      - calculate_css
+      - plot.css
       - calculate_rol
       - calculate_ros
       - calculate_relative_indices
-      - calculate_wavelets_analysis
-      - calculate_css
-      - wavelet_spline_transform
-      - plot.css
 
-  - title: "Analysis & Selection"
-    desc: "Advanced analysis and point selection"
+  - title: "Point Selection"
+    desc: "Machine learning feature selection (Delaigle, Hall & Bathia)"
     contents:
-      - select_points_hall
-      - select_starting_point
-      - select_scale_bar
+      - select_points_dhb
 
   - title: "Visualization & Export"
-    desc: "Functions for saving results and images"
+    desc: "Functions for saving diagnostic plots and CSV results"
     contents:
       - save_visualization
       - save_visualization_perimeter
@@ -119,19 +126,11 @@ reference:
       - create_result_structure
 
   - title: "Datasets"
-    desc: "Built-in datasets for example and testing"
+    desc: "Built-in datasets for examples and testing"
     contents:
       - Aphanopus
       - Aphanopus_EF
       - Aphanopus_W5
-
-  - title: "Internal Helpers"
-    desc: "Low-level functions used by the main analysis pipeline"
-    contents:
-      - ild
-      - wavelet_atrous_1d
-      - regularradius
-      - dper
 
 code:
   width: 50

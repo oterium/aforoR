@@ -1,12 +1,19 @@
-# aforoR 0.3.0
+# aforoR 0.3.0.9000
 
 ## 🚀 AFORO Harmonization & Enhanced Workflows
 
+* **CRAN Polish & Citation**: Replaced interactive `\dontrun{}` examples with `if (interactive())`, added `inst/CITATION` (`bibentry()`), removed residual diagnostic JPEGs from `inst/extdata/`, tuned vignette figure resolution (`dpi = 150`, `fig.retina = 1`) to reduce installed footprint, expanded `'AFORO'` in `DESCRIPTION`, and enabled `R-devel` checks in GitHub Actions.
+
 * **AFORO Canonical References**: Integrated foundational and latest AFORO direct references across package documentation, Overview, and bibliography (Lombarte et al., 2006 and Manjabacas et al., 2025).
 * **Clockwise Contour Decomposition**: Standardized contour extraction and multi-scale decomposition to follow the AFORO clockwise convention (Rostrum -> Ventral -> Posterior -> Dorsal -> Rostrum) via `.coo_ensure_clockwise()` in `extract_contour()` and `.resolve_contour_and_start()`, providing 100% phase and coefficient parity with AFORO web and MATLAB databases.
-* **Modernized Wavelet Architecture**: Refactored stationary wavelet convolution into `wavelet_atrous_1d()` and multi-scale spline decomposition into `wavelet_spline_transform()`, eliminating legacy function names and variable structures while guaranteeing exact zero-difference numerical identity.
+* **Unified Automated & Manual Pipeline Parity**: Achieved 1-to-1 functional and numerical parity between `process_images()` and the step-by-step manual workflow:
+  * Exported `calculate_efourier()` (Kuhl & Giardina normalized/raw EFD descriptors).
+  * Exported `align_contours()` (multi-specimen Generalized Procrustes Analysis) and added `align = FALSE` (PCA/SVD single-specimen alignment) to `extract_contour()`.
+  * Exported `detect_scale_bar()` (automatic scale bar calibration matching `detect_scale = "auto"` and complementing `select_scale_bar()`).
+  * Consolidated wavelet analysis into a single polymorphic function `calculate_wavelets()`, accepting either `calculate_distances()` output or a 1D numeric vector, while keeping low-level helpers (`ild`, `regularradius`, `dper`, `wavelet_atrous_1d`, `wavelet_spline_transform`) internal.
+  * Updated `process_images()` to return structured in-memory results (`morphometrics`, `polar`, `perimeter`, `contours`) invisibly even when `save = FALSE`.
 * **Piera et al. (2005) Coordinate Reference**: Added citation to Piera et al. (2005) in coordinate system documentation (*Knowing Wavelets* tutorial) as the pioneering work defining Cartesian vs. Polar representations for otolith shapes.
-* **Quick Start Basic Morphometrics**: Enhanced README Quick Start with immediate inspection of `head(results$morphometrics)` and a self-contained demonstration using bundled sample otolith imagery.
+* **Quick Start Basic Morphometrics**: Enhanced README Quick Start with immediate inspection of `head(results$morphometrics)` and side-by-side automated and manual demonstrations using bundled sample otolith imagery.
 * **Modular Architecture Refactoring**: Split monolithic image processing routines into specialized, high-cohesion modules (`R/preprocess.R`, `R/scale_and_interactive.R`, `R/visualization.R`, `R/distances.R`, `R/wavelets.R`, and `R/shape_tools.R`), reducing code duplication and improving maintainability.
 * **Interactive Manual Scale Bar Calibration**: Added `detect_scale = "manual"` via `select_scale_bar()`, allowing users to click physical scale bar endpoints with Euclidean distance calculation.
 * **Interactive Contour Starting Point Selection**: Added `start_points = "manual"` via `select_starting_point()`, snapping interactive mouse clicks to the nearest contour vertex while supporting automatic fallback.
@@ -14,7 +21,12 @@
 * **Wavelet Signal Detail Correction**: Clarified and corrected `detail = TRUE` (default) to return the detail/wavelet coefficients signal ($w_j = a_{j-1} - a_j$, centered around 0) and `detail = FALSE` to return the approximation signal ($a_j$).
 * **Harmonized Homologous Starting Point**: Standardized `start_point = "auto" | "manual" | c(x, y)` across `calculate_css()` and `calculate_distances()`, removing non-homologous `"none"`.
 * **Updated Authorship & Copyright**: Designate Jose Luis Otero Ferrer as author, creator, and copyright holder (`aut`, `cre`, `cph`) and all co-authors as copyright holders (`cph`).
-* **Comprehensive Test Suite & Documentation**: 598 unit and integration tests passing (`FAIL 0 | WARN 0`), fully refreshed documentation and vignettes.
+* **Audit & Workflow Hardening**:
+  * Renamed `select_points_hall()` to `select_points_dhb()` (Delaigle, Hall & Bathia, 2012), citing `ddalpha::compclassf.train()`, fixing global `delta_t` point exclusion and duplicate-index filtering in the refinement grid, adding `Inf` validation, and providing a fast runnable `Aphanopus_W5` example.
+  * Ensured homologous starting-point ordering (`start_points`) prior to Generalized Procrustes Analysis in both `align_contours()` and `process_images(procrustes = TRUE)`.
+  * Fixed reproducible code examples and formulas across vignettes (`Otolith_Morphometry.Rmd`, `Working_Wavelets.Rmd`, `Phenotypes.Rmd`, `Analyzing_Lobes.Rmd`, `Point_Selection.Rmd`), added image `alt` descriptions, and guarded GitHub Pages deployment on pull requests.
+* **Workflow Cheat Sheet & Help Polish**: Added `Workflow_Cheatsheet` vignette with a visual automated-vs-manual workflow diagram, full 21-function reference table, and copy-paste recipes; refined roxygen2 help documentation across all exported functions; guarded `preprocess_image(..., threshold_method = "fixed", threshold = NULL)` and allowed `create_result_structure()` to accept full `calculate_distances()`/`calculate_wavelets()` lists directly.
+* **Comprehensive Test Suite & Documentation**: 688 unit and integration tests passing (`FAIL 0 | WARN 0`), fully refreshed documentation and vignettes.
 
 # aforoR 0.2.1
 

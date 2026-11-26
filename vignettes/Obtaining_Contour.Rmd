@@ -32,15 +32,15 @@ This tutorial describes how to use the aforoR package to process images, extract
 
 Otolith images should be placed with the *sulcus acusticus* facing upward, the *rostrum* to the right, and the dorsal margin at the top (Tuset et al., 2008; Lombarte and Tuset, 2015), according to its natural position.
 
-![](images/Standarization2.png "(image modified from Tuset et al., 2021)"){width="21cm"}
+![Standard orientation of a sagittal fish otolith with sulcus acusticus up and rostrum right](images/Standarization2.png "(image modified from Tuset et al., 2021)"){width="21cm"}
 
 During image acquisition, modeling clay can be helpful for otoliths with pronounced convexity.
 
-![](images/light.jpg "(image modify from Lombarte and Tuset, 2015)")
+![Lighting setup and positioning with modeling clay for convex otolith photography](images/light.jpg "(image modify from Lombarte and Tuset, 2015)")
 
 The package determine automatically the initial contour point, which represents the maximum distance from the otolith centroid to this point locating to the right. The rostrum is usually the reference point; however, in otoliths where the rostrum is not clearly defined, it is preferable to select another homologous point, as illustrated in the following example.
 
-![](images/Standarization3.png){style="display:block; margin-left:auto; margin-right:auto;" width="25.9cm"}
+![Alternative homologous starting point selection when the rostrum is not clearly defined](images/Standarization3.png){style="display:block; margin-left:auto; margin-right:auto;" width="25.9cm"}
 
 ### 1.1 Selecting the Contour Starting Point (`start_points`)
 
@@ -138,7 +138,7 @@ list.files(work_dir)
 
 The main function `process_images` handles the entire workflow:
 1.  **Preprocessing**: Grayscale conversion, filtering, and binarization.
-2.  **Contour Extraction**: Identifies the otolith boundaires.
+2.  **Contour Extraction**: Identifies the otolith boundaries.
 3.  **Feature Calculation**: Computes distances, wavelets, and EFDs.
 4.  **Morphometrics**: Calculates linear measurements and relative indices.
 
@@ -161,6 +161,26 @@ process_images(
   detect_scale = "none",
   start_points = "auto"
 )
+```
+
+### 3.1 Step-by-Step Manual Equivalent
+
+Every stage executed automatically inside `process_images()` can also be called step-by-step with identical numerical results:
+
+```{r manual_step_by_step}
+# 1. Read image and optionally detect the scale bar automatically
+img <- read_and_process_image(image_path)
+px_mm <- detect_scale_bar(img, scale_mm = 1) # or select_scale_bar(img) interactively
+
+# 2. Preprocess and extract clockwise contour (set align = TRUE for PCA alignment)
+binary_img <- preprocess_image(img, threshold_method = "adaptive")
+cnt <- extract_contour(binary_img, min_area = "auto", align = FALSE)
+
+# 3. Compute descriptors identically to process_images()
+dists <- calculate_distances(cnt, n_points = 512, start_point = "auto")
+wavs  <- calculate_wavelets(dists, n_scales = 9)
+efd   <- calculate_efourier(cnt, n_harmonics = 32, norm = TRUE)
+morph <- calculate_morphometrics(cnt, pixels_per_mm = if (is.null(px_mm)) 100 else px_mm)
 ```
 
 ## 4. Examining Results

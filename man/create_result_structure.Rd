@@ -13,24 +13,29 @@ create_result_structure(
 )
 }
 \arguments{
-\item{distances}{The distance data (polar or perimeter).}
+\item{distances}{Output from \code{\link{calculate_distances}} or its \code{$polar}/\code{$perimeter} component.}
 
-\item{wavelets}{The wavelet analysis results.}
+\item{wavelets}{Output from \code{\link{calculate_wavelets}}, a coefficient matrix/vector for a single coordinate system, or \code{NULL}.}
 
 \item{image_name}{The name of the processed image.}
 
-\item{elliptic_coef}{The elliptic Fourier coefficients (optional).}
+\item{elliptic_coef}{The elliptic Fourier coefficients from \code{\link{calculate_efourier}} (optional).}
 
-\item{result_type}{The type of result ("polar" or "perimeter").}
+\item{result_type}{The type of result (\code{"polar"} or \code{"perimeter"}).}
 }
 \value{
 A list containing the structured analysis results.
 }
 \description{
-Creates a standardized result structure for storing analysis data.
+Creates a standardized result structure for storing analysis data. Accepts either
+the full lists returned by \code{\link{calculate_distances}} and
+\code{\link{calculate_wavelets}} or their \code{polar}/\code{perimeter} sub-components.
 }
 \examples{
-dists <- list(radii = runif(512), dist = runif(512), normalized = runif(512))
-res <- create_result_structure(dists, NULL, "sample", result_type = "polar")
-str(res)
+image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
+cnt <- extract_contour(preprocess_image(image_path))
+dists <- calculate_distances(cnt, n_points = 128)
+wavs <- calculate_wavelets(dists, n_scales = 5)
+res <- create_result_structure(dists, wavs, "otolith.jpg", result_type = "polar")
+str(res[c("nombre", "Distancia_Norm", "Wavelet_5")])
 }

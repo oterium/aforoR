@@ -1,0 +1,387 @@
+---
+title: "aforoR Workflow Cheat Sheet"
+author: "José Luis Otero-Ferrer, Víctor Manuel Tuset, Amalia Manjabacas & Antoni Lombarte"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{aforoR Workflow Cheat Sheet}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{=html}
+<style>
+.cs-hero {
+  background: linear-gradient(135deg, #0d3b66 0%, #1d6fa5 100%);
+  color: #ffffff;
+  padding: 1.1rem 1.4rem;
+  border-radius: 8px;
+  margin-bottom: 1.25rem;
+}
+.cs-hero h2 {
+  color: #ffffff;
+  margin-top: 0;
+  margin-bottom: 0.3rem;
+  font-size: 1.35rem;
+  border-bottom: none;
+}
+.cs-hero p {
+  margin-bottom: 0;
+  font-size: 0.95rem;
+  opacity: 0.95;
+}
+.cs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 0.9rem;
+  margin: 1rem 0 1.4rem 0;
+}
+.cs-card {
+  border: 1px solid #d0dde8;
+  border-top: 4px solid #1d6fa5;
+  border-radius: 6px;
+  padding: 0.85rem 1rem;
+  background: #f9fbfd;
+}
+.cs-card.warn {
+  border-top-color: #c0392b;
+  background: #fdf9f9;
+}
+.cs-card h4 {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+  color: #0d3b66;
+  font-size: 1.02rem;
+}
+.cs-card.warn h4 {
+  color: #922b21;
+}
+.cs-badge {
+  display: inline-block;
+  background: #e3eff8;
+  color: #0d3b66;
+  border-radius: 4px;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-right: 0.35rem;
+}
+.cs-svg-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 0.75rem 0 1.4rem 0;
+}
+@media print {
+  .cs-hero {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .cs-card, pre {
+    break-inside: avoid;
+  }
+  body {
+    font-size: 10pt;
+  }
+}
+</style>
+
+<div class="cs-hero">
+  <h2>aforoR Quick Reference &mdash; Dual-Track Workflow</h2>
+  <p><strong>1-to-1 numerical parity</strong> between the automated batch orchestrator (<code>process_images()</code>) and the step-by-step manual pipeline, aligned to the canonical AFORO standard (clockwise contour starting at the rostrum).</p>
+  <p style="margin-top: 0.65rem;"><a href="https://oterium.github.io/aforoR/aforoR_cheatsheet.pdf" style="display:inline-block; background:#ffffff; color:#0d3b66; font-weight:700; padding:0.35rem 0.85rem; border-radius:4px; text-decoration:none; font-size:0.88rem;">&#128196; Download Printable 2-Page PDF Cheat Sheet (RStudio/Posit Style)</a></p>
+</div>
+```
+
+## 1. Visual Architecture: Automated vs. Manual Parity
+
+```{=html}
+<div class="cs-svg-wrap">
+<svg viewBox="0 0 920 430" width="100%" role="img" aria-label="Diagram comparing the automated process_images pipeline with the step-by-step manual functions across six stages" style="max-width: 920px; font-family: Arial, Helvetica, sans-serif;">
+  <defs>
+    <marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#1d6fa5"/>
+    </marker>
+    <marker id="arrowTeal" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrowGray" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <!-- Column headers -->
+  <rect x="20"  y="10" width="135" height="32" rx="6" fill="#0d3b66"/>
+  <text x="87"  y="31" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="bold">STAGE</text>
+
+  <rect x="175" y="10" width="265" height="32" rx="6" fill="#1d6fa5"/>
+  <text x="307" y="31" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="bold">TRACK A: AUTOMATED BATCH</text>
+
+  <rect x="465" y="10" width="435" height="32" rx="6" fill="#0f766e"/>
+  <text x="682" y="31" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="bold">TRACK B: STEP-BY-STEP MANUAL</text>
+
+  <!-- Stage 1 -->
+  <rect x="20"  y="56" width="135" height="48" rx="6" fill="#eef4fa" stroke="#94b8d7"/>
+  <text x="87"  y="77" text-anchor="middle" fill="#0d3b66" font-size="12" font-weight="bold">1. Load &amp; Scale</text>
+  <text x="87"  y="93" text-anchor="middle" fill="#334155" font-size="10">px &rarr; mm calibration</text>
+
+  <rect x="175" y="56" width="265" height="48" rx="6" fill="#f8fbfe" stroke="#1d6fa5"/>
+  <text x="307" y="76" text-anchor="middle" fill="#0d3b66" font-size="11.5" font-weight="bold">process_images(..., detect_scale = ...)</text>
+  <text x="307" y="93" text-anchor="middle" fill="#475569" font-size="10">"none" | "auto" | "manual" | pixels_per_mm</text>
+
+  <rect x="465" y="56" width="435" height="48" rx="6" fill="#f5fbfa" stroke="#0f766e"/>
+  <text x="682" y="76" text-anchor="middle" fill="#0f766e" font-size="11.5" font-weight="bold">read_and_process_image() + detect_scale_bar() / select_scale_bar()</text>
+  <text x="682" y="93" text-anchor="middle" fill="#475569" font-size="10">Returns clean Image + px_mm (with attr scale_info)</text>
+
+  <!-- Stage 2 -->
+  <rect x="20"  y="118" width="135" height="48" rx="6" fill="#eef4fa" stroke="#94b8d7"/>
+  <text x="87"  y="139" text-anchor="middle" fill="#0d3b66" font-size="12" font-weight="bold">2. Contour</text>
+  <text x="87"  y="155" text-anchor="middle" fill="#334155" font-size="10">Clockwise AFORO order</text>
+
+  <rect x="175" y="118" width="265" height="48" rx="6" fill="#f8fbfe" stroke="#1d6fa5"/>
+  <text x="307" y="138" text-anchor="middle" fill="#0d3b66" font-size="11.5" font-weight="bold">threshold_method = "adaptive", min_area</text>
+  <text x="307" y="155" text-anchor="middle" fill="#475569" font-size="10">3-class Otsu + blur_size/sigma + border filter</text>
+
+  <rect x="465" y="118" width="435" height="48" rx="6" fill="#f5fbfa" stroke="#0f766e"/>
+  <text x="682" y="138" text-anchor="middle" fill="#0f766e" font-size="11.5" font-weight="bold">preprocess_image() &rarr; extract_contour(align = FALSE)</text>
+  <text x="682" y="155" text-anchor="middle" fill="#475569" font-size="10">Set align = TRUE for single-contour PCA alignment</text>
+
+  <!-- Stage 3 -->
+  <rect x="20"  y="180" width="135" height="48" rx="6" fill="#eef4fa" stroke="#94b8d7"/>
+  <text x="87"  y="201" text-anchor="middle" fill="#0d3b66" font-size="12" font-weight="bold">3. Rostrum &amp; GPA</text>
+  <text x="87"  y="217" text-anchor="middle" fill="#334155" font-size="10">Homologous alignment</text>
+
+  <rect x="175" y="180" width="265" height="48" rx="6" fill="#f8fbfe" stroke="#1d6fa5"/>
+  <text x="307" y="200" text-anchor="middle" fill="#0d3b66" font-size="11.5" font-weight="bold">start_points = "auto"|"manual"|mat, procrustes</text>
+  <text x="307" y="217" text-anchor="middle" fill="#475569" font-size="10">Orders rostrum before GPA when procrustes = TRUE</text>
+
+  <rect x="465" y="180" width="435" height="48" rx="6" fill="#f5fbfa" stroke="#0f766e"/>
+  <text x="682" y="200" text-anchor="middle" fill="#0f766e" font-size="11.5" font-weight="bold">select_starting_point() + align_contours(contours, start_points)</text>
+  <text x="682" y="217" text-anchor="middle" fill="#475569" font-size="10">Row 1 = rostrum; pass start_point = 1L to calculate_distances()</text>
+
+  <!-- Stage 4 -->
+  <rect x="20"  y="242" width="135" height="54" rx="6" fill="#eef4fa" stroke="#94b8d7"/>
+  <text x="87"  y="265" text-anchor="middle" fill="#0d3b66" font-size="12" font-weight="bold">4. Descriptors</text>
+  <text x="87"  y="282" text-anchor="middle" fill="#334155" font-size="10">Shape &amp; morphometry</text>
+
+  <rect x="175" y="242" width="265" height="54" rx="6" fill="#f8fbfe" stroke="#1d6fa5"/>
+  <text x="307" y="263" text-anchor="middle" fill="#0d3b66" font-size="11.5" font-weight="bold">wavelets = TRUE, ef = TRUE, n_points = 512</text>
+  <text x="307" y="280" text-anchor="middle" fill="#475569" font-size="10">Morphometrics always computed on unscaled contours</text>
+
+  <rect x="465" y="242" width="435" height="54" rx="6" fill="#f5fbfa" stroke="#0f766e"/>
+  <text x="682" y="262" text-anchor="middle" fill="#0f766e" font-size="11" font-weight="bold">calculate_distances() &rarr; calculate_wavelets() | calculate_efourier()</text>
+  <text x="682" y="280" text-anchor="middle" fill="#475569" font-size="10">Also standalone: calculate_css() (+ plot()), calculate_morphometrics()</text>
+
+  <!-- Stage 5 -->
+  <rect x="20"  y="310" width="135" height="48" rx="6" fill="#eef4fa" stroke="#94b8d7"/>
+  <text x="87"  y="331" text-anchor="middle" fill="#0d3b66" font-size="12" font-weight="bold">5. Save &amp; Plots</text>
+  <text x="87"  y="347" text-anchor="middle" fill="#334155" font-size="10">In-memory or CSV/JPG</text>
+
+  <rect x="175" y="310" width="265" height="48" rx="6" fill="#f8fbfe" stroke="#1d6fa5"/>
+  <text x="307" y="330" text-anchor="middle" fill="#0d3b66" font-size="11.5" font-weight="bold">save = TRUE/FALSE, testing = TRUE/FALSE</text>
+  <text x="307" y="347" text-anchor="middle" fill="#475569" font-size="10">Invisibly returns $morphometrics, $polar, $perimeter, $contours</text>
+
+  <rect x="465" y="310" width="435" height="48" rx="6" fill="#f5fbfa" stroke="#0f766e"/>
+  <text x="682" y="330" text-anchor="middle" fill="#0f766e" font-size="11" font-weight="bold">create_result_structure() &rarr; save_analysis_results() | save_visualization*()</text>
+  <text x="682" y="347" text-anchor="middle" fill="#475569" font-size="10">Writes Polar/ &amp; Cartesian/ CSVs and zonal_*/wavelet_* overlays</text>
+
+  <!-- Stage 6 -->
+  <rect x="20"  y="372" width="135" height="46" rx="6" fill="#eef4fa" stroke="#94b8d7"/>
+  <text x="87"  y="392" text-anchor="middle" fill="#0d3b66" font-size="12" font-weight="bold">6. Downstream</text>
+  <text x="87"  y="407" text-anchor="middle" fill="#334155" font-size="10">Stocks &amp; allometry</text>
+
+  <rect x="175" y="372" width="725" height="46" rx="6" fill="#f8fafc" stroke="#64748b"/>
+  <text x="537" y="392" text-anchor="middle" fill="#1e293b" font-size="11.5" font-weight="bold">select_points_dhb() (Delaigle, Hall &amp; Bathia ML)  &bull;  calculate_rol() / calculate_ros() / calculate_relative_indices()</text>
+  <text x="537" y="408" text-anchor="middle" fill="#475569" font-size="10">Operates directly on Wavelet / EFD / Morphometrics outputs and built-in datasets (Aphanopus, Aphanopus_W5, Aphanopus_EF)</text>
+
+  <!-- Vertical flow connectors -->
+  <line x1="307" y1="104" x2="307" y2="116" stroke="#1d6fa5" stroke-width="1.8" marker-end="url(#arrowBlue)"/>
+  <line x1="307" y1="166" x2="307" y2="178" stroke="#1d6fa5" stroke-width="1.8" marker-end="url(#arrowBlue)"/>
+  <line x1="307" y1="228" x2="307" y2="240" stroke="#1d6fa5" stroke-width="1.8" marker-end="url(#arrowBlue)"/>
+  <line x1="307" y1="296" x2="307" y2="308" stroke="#1d6fa5" stroke-width="1.8" marker-end="url(#arrowBlue)"/>
+  <line x1="307" y1="358" x2="307" y2="370" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrowGray)"/>
+
+  <line x1="682" y1="104" x2="682" y2="116" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrowTeal)"/>
+  <line x1="682" y1="166" x2="682" y2="178" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrowTeal)"/>
+  <line x1="682" y1="228" x2="682" y2="240" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrowTeal)"/>
+  <line x1="682" y1="296" x2="682" y2="308" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrowTeal)"/>
+  <line x1="682" y1="358" x2="682" y2="370" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrowGray)"/>
+</svg>
+</div>
+```
+
+---
+
+## 2. Master Function Reference (All 21 Exported Functions)
+
+| Stage | Function | Purpose & Key Arguments | Returns |
+| :--- | :--- | :--- | :--- |
+| **Batch** | `process_images()` | Full folder/subfolder orchestrator (`subfolder`, `detect_scale`, `start_points`, `procrustes`, `wavelets`, `ef`, `cores`, `save`, `testing`) | Invisible list: `morphometrics`, `polar`, `perimeter`, `contours` |
+| **Load** | `read_and_process_image()` | Reads `.jpg`/`.png`/`.tif` or normalizes `Image`; strips alpha on 2-channel TIFFs | Clean `EBImage::Image` |
+| **Scale** | `detect_scale_bar()` | Automatic detection of white, plaque, or red scale bars (`scale_mm = 1`) | Numeric `px/mm` (`attr "scale_info"`) or `NULL` |
+| **Scale** | `select_scale_bar()` | Interactive 2-click mouse calibration (`scale_mm = 1`, no snapping) | Numeric `px/mm` (`attr "scale_info"`) or `NULL` |
+| **Preprocess** | `preprocess_image()` | Grayscale, adaptive Gaussian blur (`"auto"`), binarization (`"adaptive"` / `"otsu"` / `"fixed"` + `threshold`) | Binary logical `Image` |
+| **Contour** | `extract_contour()` | Largest valid object (`min_points = 200`, `min_area = "auto"`, border `< 85%`), clockwise order, optional `align = TRUE` (PCA) | `N x 2` numeric matrix `(X, Y)` |
+| **Alignment** | `align_contours()` | Reorders list of contours to homologous `start_points`, resamples to `n_points`, runs Generalized Procrustes Analysis (GPA) | Named list of `n_points x 2` matrices |
+| **Rostrum** | `select_starting_point()` | Interactive 1-click starting point selection snapped to nearest contour vertex | Numeric `c(x, y)` or `NULL` |
+| **Signals** | `calculate_distances()` | Resamples from `start_point` (`"auto"`, `"manual"`, index, or `c(x, y)`) into polar angles & equidistant perimeter | List: `polar`, `perimeter`, `reordered_coords` |
+| **Wavelets** | `calculate_wavelets()` | Stationary B-spline *à trous* transform (`n_scales = 9`, `detail = TRUE/FALSE`) on distance list or 1D vector | `list(polar, perimeter)` or `n_scales x N` matrix |
+| **Fourier** | `calculate_efourier()` | Elliptic Fourier Descriptors (`n_harmonics = 32`, `norm = TRUE/FALSE`) | List of harmonics `an`, `bn`, `cn`, `dn`, DC & norm params |
+| **Curvature** | `calculate_css()` / `plot.css()` | Curvature Scale Space zero-crossings (`n_points = 512` or `"max"`, `sigma_max`, `start_point`); S3 `plot(show_zones = TRUE)` | `css` object with `css_matrix` & AFORO zones |
+| **Size** | `calculate_morphometrics()` | `Area`, `Perimeter`, PCA `Length`/`Width`, `Feret_Max`/`Feret_Min`, `PCA_Angle`, `Units` (`pixels_per_mm`) | Named list of measurements |
+| **Allometry** | `calculate_rol()` / `calculate_ros()` / `calculate_relative_indices()` | Relative Otolith Length `(OL * 100) / FL` and Surface `(OA * 1000) / FL^3` | Numeric vector or `data.frame(ROL, ROS)` |
+| **ML** | `select_points_dhb()` | Delaigle, Hall & Bathia (2012) sequential discriminative index selector (`lda`, `qda`, `NaiveBayes`, `logistic`, `knn`, `svm`) | List: `selected_indices`, `error_path`, `confusion_matrix` |
+| **Visualize** | `save_visualization()` / `save_visualization_perimeter()` | Renders `zonal_*.jpg` (4 AFORO zones + centroid + rostrum + optional `scale_info`) & `wavelet_*.jpg` | Invisible `NULL` (files written to `output_dir`) |
+| **Export** | `create_result_structure()` / `save_analysis_results()` | Packs manual outputs (`distances`, `wavelets`, `elliptic_coef`) and writes `Distancia*EN.csv`, `Wavelet_*EN.csv`, `Coords.csv`, `EllipticCoeEN.csv` | Standardized list / CSV files on disk |
+
+---
+
+## 3. Copy-Paste Recipes
+
+### Recipe 1: Automated Batch Analysis (Zero-Disk vs. CSV Export)
+```r
+library(aforoR)
+img_dir <- system.file("extdata", package = "aforoR")
+
+# A. In-memory evaluation (safe on read-only folders, creates no subdirectories)
+res <- process_images(
+  folder       = img_dir,
+  detect_scale = "auto",
+  start_points = "auto",
+  wavelets     = TRUE,
+  ef           = TRUE,
+  save         = FALSE,
+  testing      = FALSE
+)
+head(res$morphometrics)
+
+# B. Full production batch (writes Polar/ & Cartesian/ CSVs + diagnostic JPEGs)
+# process_images(folder = "path/to/species_folder", detect_scale = "auto", cores = 4)
+```
+
+### Recipe 2: Interactive Manual Calibration & Rostrum Selection
+```r
+# Prompts sequentially in R graphics device for each image in the folder:
+#   1) Click 2 endpoints of the scale bar (detect_scale = "manual")
+#   2) Click the anatomical rostrum; right-click / Esc keeps yellow auto candidate (o)
+res_man <- process_images(
+  folder       = "path/to/species_folder",
+  detect_scale = "manual",
+  scale_mm     = 1,
+  start_points = "manual"
+)
+```
+
+### Recipe 3: Step-by-Step Manual Pipeline (Single Otolith, 1-to-1 Parity)
+```r
+img_file <- system.file("extdata", "otolith.jpg", package = "aforoR")
+
+# 1. Read & detect calibration scale
+img   <- read_and_process_image(img_file)
+px_mm <- detect_scale_bar(img, scale_mm = 1) # or select_scale_bar(img) interactively
+
+# 2. Binarize & extract clockwise contour
+bin <- preprocess_image(img, threshold_method = "adaptive")
+cnt <- extract_contour(bin, min_area = "auto", align = FALSE)
+
+# 3. Compute descriptors & morphometrics (identical to process_images())
+morpho <- calculate_morphometrics(cnt, pixels_per_mm = px_mm)
+dists  <- calculate_distances(cnt, n_points = 512, start_point = "auto")
+wavs   <- calculate_wavelets(dists, n_scales = 9, detail = TRUE)
+efd    <- calculate_efourier(cnt, n_harmonics = 32, norm = TRUE)
+css    <- calculate_css(cnt, n_points = 512, sigma_max = 10, start_point = "auto")
+
+# 4. Plot CSS or export diagnostic overlay + CSV
+plot(css)
+save_visualization(img, dists, wavs, "otolith.jpg", tempdir(),
+                   scale_info = attr(px_mm, "scale_info"))
+res_struct <- create_result_structure(dists, wavs, "otolith.jpg", efd, result_type = "polar")
+save_analysis_results(list(res_struct), file.path(tempdir(), "Polar"), result_type = "polar")
+```
+
+### Recipe 4: Multi-Specimen GPA Alignment (Manual Equivalent of `procrustes = TRUE`)
+```r
+img_files <- list.files(system.file("extdata", package = "aforoR"),
+                        pattern = "otolith_sample_.*\\.jpg$", full.names = TRUE)
+
+# Extract raw contours and keep raw physical morphometrics BEFORE GPA scaling
+raw_cnts <- lapply(img_files, function(f) extract_contour(preprocess_image(f)))
+names(raw_cnts) <- basename(img_files)
+morpho_raw <- lapply(seq_along(img_files), function(i) {
+  px <- detect_scale_bar(img_files[i], scale_mm = 1)
+  calculate_morphometrics(raw_cnts[[i]], pixels_per_mm = px)
+})
+
+# Homologous Procrustes alignment (reorders to rostrum before resampling & GPA)
+aligned <- align_contours(raw_cnts, n_points = 512, start_points = "auto")
+
+# Compute descriptors on aligned shapes: use start_point = 1L and norm = FALSE
+dists_gpa <- lapply(aligned, calculate_distances, n_points = 512, start_point = 1L)
+wavs_gpa  <- lapply(dists_gpa, calculate_wavelets, n_scales = 9)
+efd_gpa   <- lapply(aligned, calculate_efourier, n_harmonics = 32, norm = FALSE)
+```
+
+### Recipe 5: Discriminative Point Selection & Allometric Indices
+```r
+data("Aphanopus_W5")
+data("Aphanopus")
+
+# Sequential feature selection (Delaigle, Hall & Bathia, 2012) on scale-5 wavelets
+dhb <- select_points_dhb(
+  data       = Aphanopus_W5[, 3:514],
+  grouping   = Aphanopus_W5$Species,
+  method     = "lda",
+  delta_t    = 0.01,
+  mean_error = "mgroups"
+)
+dhb$selected_indices
+
+# Relative otolith length (ROL) & surface (ROS)
+rel <- calculate_relative_indices(Aphanopus$OL, Aphanopus$OA, Aphanopus$SL)
+head(rel)
+```
+
+---
+
+## 4. Golden Rules & Common Pitfalls
+
+```{=html}
+<div class="cs-grid">
+  <div class="cs-card">
+    <h4><span class="cs-badge">RULE 1</span> AFORO Orientation &amp; Zones</h4>
+    <p>Acquire photographs with the <em>sulcus acusticus</em> facing up, <em>rostrum</em> to the right, and dorsal margin on top. Contours traverse <strong>clockwise</strong> (Zone 1: Rostrum&rarr;Ventral, Zone 2: Ventral&rarr;Posterior, Zone 3: Posterior&rarr;Dorsal, Zone 4: Dorsal&rarr;Rostrum).</p>
+  </div>
+  <div class="cs-card">
+    <h4><span class="cs-badge">RULE 2</span> Folder Hygiene for GPA</h4>
+    <p>Keep distinct species or populations in separate folders when using <code>procrustes = TRUE</code> (or <code>align_contours()</code>). Mixing divergent shapes distorts the Procrustes consensus shape.</p>
+  </div>
+  <div class="cs-card warn">
+    <h4><span class="cs-badge">PITFALL</span> GPA + <code>start_point</code> &amp; <code>norm</code></h4>
+    <p>After <code>align_contours()</code>, row <code>1</code> already holds the aligned rostrum: pass <code>start_point = 1L</code> to <code>calculate_distances()</code> and <code>norm = FALSE</code> to <code>calculate_efourier()</code>. Always compute <code>calculate_morphometrics()</code> on raw contours before GPA.</p>
+  </div>
+  <div class="cs-card warn">
+    <h4><span class="cs-badge">PITFALL</span> Fixed Threshold &amp; Read-Only Paths</h4>
+    <p><code>threshold_method = "fixed"</code> requires a numeric <code>threshold</code> in <code>[0, 1]</code>. When testing on read-only directories (like <code>system.file("extdata", package = "aforoR")</code>), set <code>save = FALSE, testing = FALSE</code>.</p>
+  </div>
+</div>
+```
+
+## 5. Self-Check Verification
+
+```{r cheatsheet_verify}
+library(aforoR)
+img_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
+img <- read_and_process_image(img_path)
+cnt <- extract_contour(preprocess_image(img))
+dists <- calculate_distances(cnt, n_points = 128)
+wavs <- calculate_wavelets(dists, n_scales = 5)
+efd <- calculate_efourier(cnt, n_harmonics = 8, norm = TRUE)
+res_item <- create_result_structure(dists, wavs, "otolith.jpg", efd, result_type = "polar")
+str(res_item[c("nombre", "Distancia_Norm", "Wavelet_5", "elliptic")])
+```

@@ -2,7 +2,7 @@
 #'
 #' @param image An \code{Image} object, file path string, or NULL.
 #' @param distances Distance list from \code{\link{calculate_distances}}.
-#' @param wavelets Wavelet analysis list from \code{\link{calculate_wavelets_analysis}} or NULL.
+#' @param wavelets Wavelet analysis list from \code{\link{calculate_wavelets}} or NULL.
 #' @param image_name Base name of the image file.
 #' @param output_dir Output directory path.
 #' @param wavelet_scale Wavelet scale to plot.
@@ -253,7 +253,7 @@
 #' @param image An \code{Image} object (original or binary) OR a string specifying
 #'              the image file path. If NULL, draws on coordinate space (useful for GPA).
 #' @param distances The distance measures from \code{\link{calculate_distances}}.
-#' @param wavelets The wavelet analysis from \code{\link{calculate_wavelets_analysis}}.
+#' @param wavelets The wavelet analysis from \code{\link{calculate_wavelets}}.
 #' @param image_name The base name of the image file.
 #' @param output_dir The directory to save visualization images.
 #' @param wavelet_scale The wavelet scale to visualize (default: 5).
@@ -261,7 +261,8 @@
 #' @param plot_height Height in pixels for diagnostic JPEG images (default: 800).
 #' @param plot_res Resolution in dpi for diagnostic JPEG images (default: 150).
 #' @param binary_image Deprecated alias for \code{image} for backwards compatibility.
-#' @param scale_info Optional list with scale bar metrics (min_x, max_x, min_y, max_y, bar_length_px, scale_mm, px_per_mm).
+#' @param scale_info Optional list with scale bar metrics (e.g., \code{attr(px_mm, "scale_info")}
+#'                   from \code{\link{detect_scale_bar}} or \code{\link{select_scale_bar}}).
 #' @return An invisible NULL, called for its side effect of saving diagnostic visualization images.
 #' @importFrom grDevices dev.off jpeg adjustcolor rgb
 #' @importFrom graphics lines points polygon legend
@@ -271,7 +272,7 @@
 #' img <- read_and_process_image(image_path)
 #' cnt <- extract_contour(preprocess_image(img))
 #' dists <- calculate_distances(cnt, n_points = 512)
-#' wavs <- calculate_wavelets_analysis(dists, n_scales = 5)
+#' wavs <- calculate_wavelets(dists, n_scales = 5)
 #'
 #' \donttest{
 #' # Render and save diagnostic plots to a temporary directory:
@@ -300,7 +301,7 @@ save_visualization <- function(image = NULL, distances, wavelets, image_name,
 #' @param image An \code{Image} object (original or binary) OR a string specifying
 #'              the image file path. If NULL, draws on coordinate space (useful for GPA).
 #' @param distances The distance measures from \code{\link{calculate_distances}}.
-#' @param wavelets The wavelet analysis from \code{\link{calculate_wavelets_analysis}}.
+#' @param wavelets The wavelet analysis from \code{\link{calculate_wavelets}}.
 #' @param image_name The base name of the image file.
 #' @param output_dir The directory to save visualization images.
 #' @param wavelet_scale The wavelet scale to visualize (default: 5).
@@ -308,7 +309,8 @@ save_visualization <- function(image = NULL, distances, wavelets, image_name,
 #' @param plot_height Height in pixels for diagnostic JPEG images (default: 800).
 #' @param plot_res Resolution in dpi for diagnostic JPEG images (default: 150).
 #' @param binary_image Deprecated alias for \code{image} for backwards compatibility.
-#' @param scale_info Optional list with scale bar metrics (min_x, max_x, min_y, max_y, bar_length_px, scale_mm, px_per_mm).
+#' @param scale_info Optional list with scale bar metrics (e.g., \code{attr(px_mm, "scale_info")}
+#'                   from \code{\link{detect_scale_bar}} or \code{\link{select_scale_bar}}).
 #' @return An invisible NULL, called for its side effect of saving diagnostic visualization images.
 #' @importFrom grDevices dev.off jpeg adjustcolor rgb
 #' @importFrom graphics lines points polygon legend
@@ -318,7 +320,7 @@ save_visualization <- function(image = NULL, distances, wavelets, image_name,
 #' img <- read_and_process_image(image_path)
 #' cnt <- extract_contour(preprocess_image(img))
 #' dists <- calculate_distances(cnt, n_points = 512)
-#' wavs <- calculate_wavelets_analysis(dists, n_scales = 5)
+#' wavs <- calculate_wavelets(dists, n_scales = 5)
 #'
 #' \donttest{
 #' # Render and save perimeter diagnostic plots to a temporary directory:

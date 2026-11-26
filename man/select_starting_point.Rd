@@ -23,8 +23,8 @@ Prompts the user to click on the anatomical rostrum with the left mouse button
 or right-click / press \code{Esc} to keep the automatic rightmost point.
 }
 \examples{
-\dontrun{
-image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
-pt <- select_starting_point(image_path)
+if (interactive()) {
+  image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
+  pt <- select_starting_point(image_path)
 }
 }

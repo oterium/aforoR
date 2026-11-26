@@ -5,13 +5,8 @@
 #' @param p1 A numeric vector of length 2 representing the first point (x, y).
 #' @param p2 A numeric vector of length 2 representing the second point (x, y).
 #' @return A numeric value representing the Euclidean distance between the two points.
-#' @export
-#' @examples
-#' # Example usage:
-#' point1 <- c(0, 0)
-#' point2 <- c(3, 4)
-#' distance <- ild(point1, point2)
-#' print(distance) # Should be 5
+#' @keywords internal
+#' @noRd
 ild <- function(p1, p2) {
   # Input validation
   if (!is.numeric(p1) || !is.numeric(p2)) {
@@ -48,13 +43,8 @@ ild <- function(p1, p2) {
 #'     \item \code{radii}: Distances from the centroid to each sampled point.
 #'     \item \code{coord}: Coordinates of the sampled points relative to the centroid.
 #'   }
-#' @export
-#' @examples
-#' # Example using sample data
-#' image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
-#' contour <- extract_contour(preprocess_image(image_path))
-#' polar_dists <- regularradius(contour[, 1], contour[, 2], n = 512)
-#' plot(polar_dists$radii, type = "l", main = "Radial Distances")
+#' @keywords internal
+#' @noRd
 regularradius <- function(Rx, Ry, n) {
   # Input validation
   if (!is.numeric(Rx) || !is.numeric(Ry)) {
@@ -113,13 +103,8 @@ regularradius <- function(Rx, Ry, n) {
 #'     \item \code{dist}: Radial distances from the centroid to the sampled points.
 #'     \item \code{coords}: Coordinates of the sampled points.
 #'   }
-#' @export
-#' @examples
-#' # Example using sample data
-#' image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
-#' contour <- extract_contour(preprocess_image(image_path))
-#' perim_dists <- dper(contour[, 1], contour[, 2], n = 512)
-#' plot(perim_dists$dist, type = "l", main = "Perimeter-based Distances")
+#' @keywords internal
+#' @noRd
 dper <- function(x, y, n) {
   # Input validation
   if (!is.numeric(x) || !is.numeric(y)) {

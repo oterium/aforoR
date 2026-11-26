@@ -7,7 +7,9 @@
 save_analysis_results(analysis_results, output_dir, result_type = "polar")
 }
 \arguments{
-\item{analysis_results}{A list containing all analysis results for multiple images.}
+\item{analysis_results}{A list of standardized result structures (e.g., built via
+\code{\link{create_result_structure}} or extracted from
+\code{process_images(..., save = FALSE)$polar}).}
 
 \item{output_dir}{The directory to save CSV files.}
 
@@ -19,9 +21,21 @@ An invisible NULL, called for its side effect of writing analysis CSV files.
 \description{
 Exports analysis results including distances, wavelets, and coordinates to CSV files.
 }
-\examples{
-\dontrun{
-# Assuming analysis_results is a list with output from calculate_distances etc.
-save_analysis_results(analysis_results, tempdir(), "polar")
+\details{
+Writes semicolon-separated tables (\code{sep = ";"}, \code{dec = "."}) into
+\code{output_dir}: \code{DistanciaEN.csv}, \code{Distancia_NormEN.csv},
+\code{Wavelet_<k>EN.csv} (one file per scale if wavelets are included),
+\code{Coords.csv}, and \code{EllipticCoeEN.csv} (if elliptic Fourier
+coefficients are included).
 }
+\examples{
+image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
+cnt <- extract_contour(preprocess_image(image_path))
+dists <- calculate_distances(cnt, n_points = 128)
+wavs <- calculate_wavelets(dists, n_scales = 5)
+res_item <- create_result_structure(dists, wavs, "otolith.jpg", result_type = "polar")
+out_tmp <- file.path(tempdir(), "aforoR_save_demo")
+save_analysis_results(list(res_item), out_tmp, result_type = "polar")
+list.files(out_tmp)
+unlink(out_tmp, recursive = TRUE)
 }

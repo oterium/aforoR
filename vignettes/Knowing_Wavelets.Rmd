@@ -29,13 +29,13 @@ The package extracts the contour in both Cartesian and polar coordinates, implem
 | Cartesian | Irregular shapes with acute angles | Points are not strictly homologous |
 | Polar | Perfect for round shapes or few irregularity | Points are homologous |
 
-![](images/Polar-Cartesian.png){width="21cm"}
+![Comparison between Cartesian and polar coordinate sampling of otolith contours](images/Polar-Cartesian.png){width="21cm"}
 
 ## Towards wavelet representation
 
 The package extracts 512 equidistant coordinates from each orthogonal projection of the otolith. These coordinates enable the calculation of the normalized distance from the centroid to the chosen initial point, from which the wavelet transform is computed at multiple scales. Lower scales (1^st^) capture finest contour irregularities, whereas higher scales (9^th^) smooth the outline (Parisi-Baradad et al., 2005; Vasconcelos et al., 2025).
 
-![](images/checking.png)
+![Checking radial distance profiles and reconstructed otolith contours](images/checking.png)
 
 Visualizing coordinates and distances allows for the reconstruction of contours and the identification of irregular shapes. Users have access to all scales, with the choice of scale determined by the specific study and the structure of the otolith margins. We recommend the following:
 
@@ -58,8 +58,8 @@ Check these graphics for possible issues with images or backgrounds. Images are 
 *   **Zone 3 (257–384, Magenta):** Posterior margin to dorsal margin.
 *   **Zone 4 (385–512, Green):** Dorsal margin returning to the rostrum.
 
-![](images/Interpretation.png)
+![Morphological interpretation of the four color-coded AFORO wavelet zones](images/Interpretation.png)
 
 By applying the wavelet function to the otolith contour, users can readily reconstruct the otolith morphology.
 
-![](images/W4.png)
+![Multi-scale wavelet reconstruction of otolith contour morphology at scale 4](images/W4.png)

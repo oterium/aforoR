@@ -1,10 +1,10 @@
 ---
-title: "Optimal Point Selection (Hall & Bathia)"
+title: "Optimal Point Selection (Delaigle, Hall & Bathia)"
 author: "Jose Luis Otero Ferrer"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Optimal Point Selection (Hall & Bathia)}
+  %\VignetteIndexEntry{Optimal Point Selection (Delaigle, Hall & Bathia)}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -16,8 +16,8 @@ knitr::opts_chunk$set(
     fig.width = 10,
     out.width = "100%",
     fig.height = 6,
-    fig.retina = 2,
-    dpi = 300
+    fig.retina = 1,
+    dpi = 150
 )
 ```
 
@@ -34,7 +34,7 @@ library(dplyr)
 
 ## About this tutorial
 
-In shape analysis, we often end up with high-dimensional functional data, such as wavelet coefficients or radial distances. Identifying which points on these curves are most discriminative for classification is a common challenge. This tutorial illustrates how to use the **Hall & Bathia (2012)** algorithm to sequentially select the best points to maximize classification accuracy.
+In shape analysis, we often end up with high-dimensional functional data, such as wavelet coefficients or radial distances. Identifying which points on these curves are most discriminative for classification is a common challenge. This tutorial illustrates how to use the **Delaigle, Hall & Bathia (2012)** algorithm to sequentially select the best points to maximize classification accuracy.
 
 ## 1. Scientific Rationale
 
@@ -87,18 +87,18 @@ ggplot(wavelet_long %>% filter(id <= 10), aes(x = Index, y = Value, group = id, 
 
 ## 3. Sequential Point Selection
 
-The `select_points_hall()` function performs a sequential search. It starts by finding the single best point, then the next best in combination with the first, and so on.
+The `select_points_dhb()` function performs a sequential search. It starts by finding the single best point, then the next best in combination with the first, and so on.
 
 ### Methodology
 
-The algorithm optimizes a classification criterion (e.g., LDA error). It is particularly useful for identifying local features that distinguish phenotypes (Hall & Bathia, 2012).
+The algorithm optimizes a classification criterion (e.g., LDA error). It is particularly useful for identifying local features that distinguish phenotypes (Delaigle, Hall & Bathia, 2012). Note that general depth-based componentwise classification is also available in the `ddalpha` package (`ddalpha::compclassf.train()`, Pokotylo et al., 2019); `select_points_dhb()` provides a lightweight MIT-licensed implementation tailored directly to AFORO wavelet matrices with support for additional classifiers (`svm`, `NaiveBayes`, `logistic`) and balanced per-group error (`mgroups`).
 
 ```{r select_points, message=FALSE}
 # Extract wavelet coefficients (columns 3 to 514)
 wavelet_data <- Aphanopus_W5[, 3:514]
 
 # Perform selection (finding top 5 points)
-result <- select_points_hall(wavelet_data, species,
+result <- select_points_dhb(wavelet_data, species,
     method = "lda",
     p = 0.05,
     parallel = FALSE
@@ -133,6 +133,7 @@ ggplot(wavelet_long, aes(x = Index, y = Value, group = id, color = Species)) +
 ## References
 
 - Delaigle, A., Hall, P., & Bathia, N. (2012). Componentwise classification and clustering of functional data. *Biometrika*, 99(2), 299–313. https://doi.org/10.1093/biomet/ass003
+- Pokotylo, O., Mozharovskyi, P., & Dyckerhoff, R. (2019). Depth and depth-based classification with R package ddalpha. *Journal of Statistical Software*, 91(5), 1–46. https://doi.org/10.18637/jss.v091.i05
 - Parisi-Baradad, V., Lombarte, A., García-Ladona, E., Cabestany, J., Piera, J., & Chic, O. (2005). Otolith shape contour analysis using affine transformation invariant wavelet transforms and curvature scale space representation. *Marine and Freshwater Research*, 56(5), 795–804. https://doi.org/10.1071/MF04162
 - Tuset, V. M., Lombarte, A., González, J. A., Pertusa, J. F., & Lorente, M. J. (2003). Comparative morphology of the sagittal otolith in *Serranus* spp. *Journal of Fish Biology*, 63(6), 1491–1504. https://doi.org/10.1111/j.1095-8649.2003.00262.x
 

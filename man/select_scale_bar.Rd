@@ -23,8 +23,8 @@ returns the calibration factor in pixels per millimeter (\code{px_per_mm}) along
 the \code{scale_info} attribute for diagnostic overlay rendering.
 }
 \examples{
-\dontrun{
-image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
-px_mm <- select_scale_bar(image_path, scale_mm = 1)
+if (interactive()) {
+  image_path <- system.file("extdata", "otolith.jpg", package = "aforoR")
+  px_mm <- select_scale_bar(image_path, scale_mm = 1)
 }
 }

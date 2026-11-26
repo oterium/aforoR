@@ -27,23 +27,23 @@ test_that("calculate_distances handles degenerate contours and boundary cases", 
 
 test_that("regularradius, dper, and ild handle edge cases cleanly", {
     # ild with infinite values
-    expect_error(ild(c(Inf, 0), c(0, 0)), "cannot contain infinite values")
-    expect_error(ild(c(0, 0), c(0, -Inf)), "cannot contain infinite values")
+    expect_error(aforoR:::ild(c(Inf, 0), c(0, 0)), "cannot contain infinite values")
+    expect_error(aforoR:::ild(c(0, 0), c(0, -Inf)), "cannot contain infinite values")
 
     # regularradius degenerate inputs
-    expect_error(regularradius(c(1, 2), c(1, 2), n = 10), "must contain at least 3 points")
-    expect_error(regularradius(rep(3, 10), rep(4, 10), n = 10), "degenerate")
-    expect_error(regularradius(1:5, 1:5, n = 0), "positive integer")
+    expect_error(aforoR:::regularradius(c(1, 2), c(1, 2), n = 10), "must contain at least 3 points")
+    expect_error(aforoR:::regularradius(rep(3, 10), rep(4, 10), n = 10), "degenerate")
+    expect_error(aforoR:::regularradius(1:5, 1:5, n = 0), "positive integer")
 
     # regularradius with n = 1 retains 2D matrix structure in coord
-    res_n1 <- regularradius(c(0, 5, 2), c(0, 0, 4), n = 1)
+    res_n1 <- aforoR:::regularradius(c(0, 5, 2), c(0, 0, 4), n = 1)
     expect_true(is.matrix(res_n1$coord))
     expect_equal(nrow(res_n1$coord), 1)
 
     # dper degenerate inputs
-    expect_error(dper(c(1, 2), c(1, 2), n = 10), "at least 3 points")
-    expect_error(dper(rep(2, 5), rep(2, 5), n = 10), "degenerate")
-    expect_error(dper(1:5, 1:5, n = 1), "integer >= 2")
+    expect_error(aforoR:::dper(c(1, 2), c(1, 2), n = 10), "at least 3 points")
+    expect_error(aforoR:::dper(rep(2, 5), rep(2, 5), n = 10), "degenerate")
+    expect_error(aforoR:::dper(1:5, 1:5, n = 1), "integer >= 2")
 })
 
 test_that("calculate_morphometrics and relative indices handle edge cases", {
@@ -84,10 +84,10 @@ test_that("calculate_css handles boundary conditions", {
 
 test_that("wavelet_atrous_1d validates filter length", {
     # filter_weights length must match scale_max - scale_min + 1 (here 2 - (-2) + 1 = 5)
-    expect_error(wavelet_atrous_1d(1:10, c(0.1, 0.2), -2, 2, 1), "filter_weights must have length equal to scale_max", fixed = FALSE)
+    expect_error(aforoR:::wavelet_atrous_1d(1:10, c(0.1, 0.2), -2, 2, 1), "filter_weights must have length equal to scale_max", fixed = FALSE)
     # Correct length succeeds
     flt <- c(0.0625, 0.25, 0.375, 0.25, 0.0625)
-    res <- wavelet_atrous_1d(1:16, flt, -2, 2, 1)
+    res <- aforoR:::wavelet_atrous_1d(1:16, flt, -2, 2, 1)
     expect_true(is.matrix(res))
     expect_equal(ncol(res), 16)
 })
@@ -130,7 +130,7 @@ test_that("save_visualization and save_visualization_perimeter clamp scale grace
     cnt <- extract_contour(bin)
     dists <- calculate_distances(cnt, n_points = 256)
     # Only 3 scales computed
-    wavs <- calculate_wavelets_analysis(dists, n_scales = 3)
+    wavs <- calculate_wavelets(dists, n_scales = 3)
 
     temp_out <- file.path(tempdir(), "test_audit_viz")
     if (dir.exists(temp_out)) unlink(temp_out, recursive = TRUE)
@@ -154,32 +154,33 @@ test_that("save_visualization and save_visualization_perimeter clamp scale grace
     unlink(temp_out, recursive = TRUE)
 })
 
-test_that("select_points_hall input validation", {
+test_that("select_points_dhb input validation", {
     # Mismatched rows and grouping length
-    expect_error(select_points_hall(matrix(1:10, 5, 2), factor(c("A", "B"))), "nrow\\(data\\) must match length\\(grouping\\)")
+    expect_error(select_points_dhb(matrix(1:10, 5, 2), factor(c("A", "B"))), "nrow\\(data\\) must match length\\(grouping\\)")
 
     # Insufficient observations
-    expect_error(select_points_hall(matrix(1:2, 1, 2), factor("A")), "at least 2 observations")
+    expect_error(select_points_dhb(matrix(1:2, 1, 2), factor("A")), "at least 2 observations")
 
     # Single class
-    expect_error(select_points_hall(matrix(1:10, 5, 2), factor(rep("A", 5))), "at least 2 distinct classes")
+    expect_error(select_points_dhb(matrix(1:10, 5, 2), factor(rep("A", 5))), "at least 2 distinct classes")
 
     # Non-numeric data
-    expect_error(select_points_hall(matrix(c("a", "b", "c", "d"), 2, 2), factor(c("A", "B"))), "data must be numeric")
+    expect_error(select_points_dhb(matrix(c("a", "b", "c", "d"), 2, 2), factor(c("A", "B"))), "data must be numeric")
 
-    # NA in data or grouping
-    expect_error(select_points_hall(matrix(c(1, NA, 3, 4), 2, 2), factor(c("A", "B"))), "data cannot contain NA values")
-    expect_error(select_points_hall(matrix(1:4, 2, 2), factor(c("A", NA))), "grouping cannot contain NA values")
+    # NA and Inf in data or grouping
+    expect_error(select_points_dhb(matrix(c(1, NA, 3, 4), 2, 2), factor(c("A", "B"))), "data cannot contain NA values")
+    expect_error(select_points_dhb(matrix(c(1, Inf, 3, 4), 2, 2), factor(c("A", "B"))), "data cannot contain infinite values")
+    expect_error(select_points_dhb(matrix(1:4, 2, 2), factor(c("A", NA))), "grouping cannot contain NA values")
 
     # Invalid parameters
-    expect_error(select_points_hall(matrix(1:4, 2, 2), factor(c("A", "B")), cv = "yes"), "cv must be a logical value")
-    expect_error(select_points_hall(matrix(1:4, 2, 2), factor(c("A", "B")), parallel = 1), "parallel must be a logical value")
-    expect_error(select_points_hall(matrix(1:4, 2, 2), factor(c("A", "B")), p = -0.5), "p must be a positive numeric value")
-    expect_error(select_points_hall(matrix(1:4, 2, 2), factor(c("A", "B")), delta_t = 0), "delta_t must be a numeric value between 0 and 1")
-    expect_error(select_points_hall(matrix(1:4, 2, 2), factor(c("A", "B")), method = "unsupported"), "'arg' should be one of")
+    expect_error(select_points_dhb(matrix(1:4, 2, 2), factor(c("A", "B")), cv = "yes"), "cv must be a logical value")
+    expect_error(select_points_dhb(matrix(1:4, 2, 2), factor(c("A", "B")), parallel = 1), "parallel must be a logical value")
+    expect_error(select_points_dhb(matrix(1:4, 2, 2), factor(c("A", "B")), p = -0.5), "p must be a positive numeric value")
+    expect_error(select_points_dhb(matrix(1:4, 2, 2), factor(c("A", "B")), delta_t = 0), "delta_t must be a numeric value between 0 and 1")
+    expect_error(select_points_dhb(matrix(1:4, 2, 2), factor(c("A", "B")), method = "unsupported"), "'arg' should be one of")
 })
 
-test_that("select_points_hall runs with parallel = TRUE across cores without export leaks", {
+test_that("select_points_dhb runs with parallel = TRUE across cores without export leaks", {
     skip_if_not_installed("MASS")
     set.seed(123)
     data <- matrix(rnorm(30 * 8), 30, 8)
@@ -187,7 +188,7 @@ test_that("select_points_hall runs with parallel = TRUE across cores without exp
     data[16:30, 5] <- data[16:30, 5] + 4
     groups <- factor(rep(c("Class1", "Class2"), each = 15))
 
-    res_par <- select_points_hall(data, groups, method = "lda", cv = FALSE, parallel = TRUE, n_cores = 2)
+    res_par <- select_points_dhb(data, groups, method = "lda", cv = FALSE, parallel = TRUE, n_cores = 2)
     expect_type(res_par, "list")
     expect_true(length(res_par$selected_indices) >= 1)
     expect_true(all(res_par$selected_indices %in% 1:8))
@@ -215,14 +216,14 @@ test_that("calculate_adaptive_threshold handles 3D arrays, 0..255 scale, and NUL
 
 test_that("wavelet_atrous_1d validates scale index scale_j >= 1 and rejects invalid/NA inputs", {
     flt <- c(0.0625, 0.25, 0.375, 0.25, 0.0625)
-    expect_error(wavelet_atrous_1d(1:10, flt, -2, 2, scale_j = 0), "scale_j must be an integer >= 1")
-    expect_error(wavelet_atrous_1d(1:10, flt, -2, 2, scale_j = -1), "scale_j must be an integer >= 1")
-    expect_error(wavelet_atrous_1d(1:10, flt, -2, 2, scale_j = NA), "must be numeric values")
-    expect_error(wavelet_atrous_1d(1:10, flt, -2, 2, scale_j = NA_real_), "must be finite values")
-    expect_error(wavelet_atrous_1d(1:10, flt, -2, 2, scale_j = Inf), "must be finite values")
-    expect_error(wavelet_atrous_1d(c(1, NA, 3), flt, -2, 2, scale_j = 1), "signal and filter_weights cannot contain NA values")
-    expect_error(wavelet_atrous_1d(1:10, c(flt[1:4], NA), -2, 2, scale_j = 1), "signal and filter_weights cannot contain NA values")
-    expect_error(wavelet_atrous_1d(c(1, Inf, 3), flt, -2, 2, scale_j = 1), "signal and filter_weights cannot contain infinite values")
+    expect_error(aforoR:::wavelet_atrous_1d(1:10, flt, -2, 2, scale_j = 0), "scale_j must be an integer >= 1")
+    expect_error(aforoR:::wavelet_atrous_1d(1:10, flt, -2, 2, scale_j = -1), "scale_j must be an integer >= 1")
+    expect_error(aforoR:::wavelet_atrous_1d(1:10, flt, -2, 2, scale_j = NA), "must be numeric values")
+    expect_error(aforoR:::wavelet_atrous_1d(1:10, flt, -2, 2, scale_j = NA_real_), "must be finite values")
+    expect_error(aforoR:::wavelet_atrous_1d(1:10, flt, -2, 2, scale_j = Inf), "must be finite values")
+    expect_error(aforoR:::wavelet_atrous_1d(c(1, NA, 3), flt, -2, 2, scale_j = 1), "signal and filter_weights cannot contain NA values")
+    expect_error(aforoR:::wavelet_atrous_1d(1:10, c(flt[1:4], NA), -2, 2, scale_j = 1), "signal and filter_weights cannot contain NA values")
+    expect_error(aforoR:::wavelet_atrous_1d(c(1, Inf, 3), flt, -2, 2, scale_j = 1), "signal and filter_weights cannot contain infinite values")
 })
 
 test_that("calculate_css handles 2-column non-standard data.frames and validates sigma arguments", {
@@ -285,26 +286,27 @@ test_that("circ_conv handles n_pad >= N without negative indexing errors", {
     expect_null(plot_ret)
 })
 
-test_that("wavelet_spline_transform validates NA, infinite, non-integer, and small signals", {
+test_that("calculate_wavelets validates NA, infinite, non-integer, and small signals", {
     # n_scales validation
-    expect_error(wavelet_spline_transform(1:8, n_scales = NA_real_), "n_scales must be a positive integer")
-    expect_error(wavelet_spline_transform(1:8, n_scales = Inf), "n_scales must be a positive integer")
-    expect_error(wavelet_spline_transform(1:8, n_scales = 2.5), "n_scales must be a positive integer")
-    expect_error(wavelet_spline_transform(1:8, n_scales = -1), "n_scales must be a positive integer")
+    expect_error(calculate_wavelets(1:8, n_scales = NA_real_), "n_scales must be a positive integer")
+    expect_error(calculate_wavelets(1:8, n_scales = Inf), "n_scales must be a positive integer")
+    expect_error(calculate_wavelets(1:8, n_scales = 2.5), "n_scales must be a positive integer")
+    expect_error(calculate_wavelets(1:8, n_scales = -1), "n_scales must be a positive integer")
 
     # detail validation
-    expect_error(wavelet_spline_transform(1:8, n_scales = 2, detail = NA), "detail must be a logical value")
+    expect_error(calculate_wavelets(1:8, n_scales = 2, detail = NA), "detail must be a logical value")
 
     # signal validation
-    expect_error(wavelet_spline_transform(c(1, Inf, 3, 4), n_scales = 2), "signal cannot contain infinite values")
-    expect_error(wavelet_spline_transform(1, n_scales = 1), "signal must contain at least 2 points")
+    expect_error(calculate_wavelets(c(1, Inf, 3, 4), n_scales = 2), "signal cannot contain infinite values")
+    expect_error(calculate_wavelets(1, n_scales = 1), "signal must contain at least 2 points")
+    expect_error(calculate_wavelets("bad_input", n_scales = 2), "must be a numeric vector or a list")
 })
 
 test_that("wavelet_atrous_1d strictly rejects non-integer filter scale parameters", {
     flt <- c(0.0625, 0.25, 0.375, 0.25, 0.0625)
-    expect_error(wavelet_atrous_1d(1:10, flt, -2.5, 2.5, 1), "scale_min and scale_max must be integers")
-    expect_error(wavelet_atrous_1d(1:10, flt, -2, 2.5, 1), "scale_min and scale_max must be integers")
-    expect_error(wavelet_atrous_1d(1:10, flt, -2, 2, scale_j = 1.5), "scale_j must be an integer >= 1")
+    expect_error(aforoR:::wavelet_atrous_1d(1:10, flt, -2.5, 2.5, 1), "scale_min and scale_max must be integers")
+    expect_error(aforoR:::wavelet_atrous_1d(1:10, flt, -2, 2.5, 1), "scale_min and scale_max must be integers")
+    expect_error(aforoR:::wavelet_atrous_1d(1:10, flt, -2, 2, scale_j = 1.5), "scale_j must be an integer >= 1")
 })
 
 test_that("calculate_distances supports 2-column lowercase frames and validates coordinates", {
@@ -339,15 +341,15 @@ test_that("calculate_morphometrics supports 2-column lowercase frames and valida
 })
 
 test_that("regularradius and dper strictly reject infinite coordinates and non-integers", {
-    expect_error(regularradius(c(1, Inf, 3), c(1, 2, 3), n = 10), "cannot contain infinite values")
-    expect_error(regularradius(c(1, 2, 3), c(1, -Inf, 3), n = 10), "cannot contain infinite values")
-    expect_error(regularradius(1:5, 1:5, n = 5.5), "n must be a positive integer")
-    expect_error(regularradius(1:5, 1:5, n = Inf), "n must be a positive integer")
+    expect_error(aforoR:::regularradius(c(1, Inf, 3), c(1, 2, 3), n = 10), "cannot contain infinite values")
+    expect_error(aforoR:::regularradius(c(1, 2, 3), c(1, -Inf, 3), n = 10), "cannot contain infinite values")
+    expect_error(aforoR:::regularradius(1:5, 1:5, n = 5.5), "n must be a positive integer")
+    expect_error(aforoR:::regularradius(1:5, 1:5, n = Inf), "n must be a positive integer")
 
-    expect_error(dper(c(1, Inf, 3), c(1, 2, 3), n = 10), "cannot contain infinite values")
-    expect_error(dper(c(1, 2, 3), c(1, -Inf, 3), n = 10), "cannot contain infinite values")
-    expect_error(dper(1:5, 1:5, n = 5.5), "n must be an integer >= 2")
-    expect_error(dper(1:5, 1:5, n = Inf), "n must be an integer >= 2")
+    expect_error(aforoR:::dper(c(1, Inf, 3), c(1, 2, 3), n = 10), "cannot contain infinite values")
+    expect_error(aforoR:::dper(c(1, 2, 3), c(1, -Inf, 3), n = 10), "cannot contain infinite values")
+    expect_error(aforoR:::dper(1:5, 1:5, n = 5.5), "n must be an integer >= 2")
+    expect_error(aforoR:::dper(1:5, 1:5, n = Inf), "n must be an integer >= 2")
 })
 
 test_that("preprocess_image and find_scale_bar_length validate edge cases", {
@@ -359,6 +361,10 @@ test_that("preprocess_image and find_scale_bar_length validate edge cases", {
     expect_error(preprocess_image(example_image, threshold = NA_real_), "between 0 and 1")
     expect_error(preprocess_image(example_image, threshold = -0.1), "between 0 and 1")
     expect_error(preprocess_image(example_image, threshold = 1.5), "between 0 and 1")
+    expect_error(
+        preprocess_image(example_image, threshold_method = "fixed", threshold = NULL),
+        "threshold must be provided when threshold_method = 'fixed'"
+    )
 
     # Invalid blur arguments
     expect_error(preprocess_image(example_image, blur_size = NA), "positive numeric value")
@@ -400,11 +406,29 @@ test_that("save_visualization validates plot dimensions and handles flat boundin
                                                output_dir = tmp_out, plot_width = 400, plot_height = 300, plot_res = 72))
 })
 
-test_that("create_result_structure handles vector wavelets safely", {
+test_that("create_result_structure handles vector wavelets and full distance/wavelet lists safely", {
     dists <- list(radii = runif(10), dist = runif(10), normalized = runif(10), coord = matrix(1:20, 10, 2))
     res_vec <- create_result_structure(dists, 1:10, "test_img", result_type = "polar")
     expect_true("Wavelet_1" %in% names(res_vec))
     expect_equal(res_vec$Wavelet_1, 1:10)
+
+    # Full list outputs from calculate_distances() and calculate_wavelets() match sub-components
+    theta <- seq(0, 2 * pi, length.out = 33)[-33]
+    cnt <- cbind(X = 100 + 20 * cos(theta), Y = 100 + 10 * sin(theta))
+    d_full <- calculate_distances(cnt, n_points = 32)
+    w_full <- calculate_wavelets(d_full, n_scales = 3)
+    expect_equal(
+        create_result_structure(d_full, w_full, "full.jpg", result_type = "polar"),
+        create_result_structure(d_full$polar, w_full$polar, "full.jpg", result_type = "polar")
+    )
+    expect_equal(
+        create_result_structure(d_full, w_full, "full.jpg", result_type = "perimeter"),
+        create_result_structure(d_full$perimeter, w_full$perimeter, "full.jpg", result_type = "perimeter")
+    )
+    expect_error(
+        create_result_structure(d_full, list(bad = 1:32), "bad.jpg", result_type = "polar"),
+        "wavelets must be a matrix"
+    )
 })
 
 test_that("process_images runs GPA procrustes alignment without unbound variable errors", {
@@ -453,7 +477,7 @@ test_that("save_visualization and save_visualization_perimeter handle small n_po
     expect_silent(save_visualization_perimeter(NULL, dists_3, NULL, "test_n3_perim.jpg", tmp_viz, plot_width = 300, plot_height = 200, plot_res = 72))
 
     # Test with wavelets on small n_points
-    wavs_3 <- calculate_wavelets_analysis(dists_3, n_scales = 1)
+    wavs_3 <- calculate_wavelets(dists_3, n_scales = 1)
     expect_silent(save_visualization(NULL, dists_3, wavs_3, "test_n3_wav.jpg", tmp_viz, wavelet_scale = 1, plot_width = 300, plot_height = 200, plot_res = 72))
     expect_silent(save_visualization_perimeter(NULL, dists_3, wavs_3, "test_n3_wav_perim.jpg", tmp_viz, wavelet_scale = 1, plot_width = 300, plot_height = 200, plot_res = 72))
 })
@@ -561,13 +585,13 @@ test_that("select_scale_bar and detect_scale modes validate inputs and handle no
     expect_null(select_scale_bar(example_image, scale_mm = 1))
 })
 
-test_that("wavelet_spline_transform and calculate_wavelets_analysis return detail when detail = TRUE (default) and approximation when FALSE", {
+test_that("calculate_wavelets returns detail when detail = TRUE (default) and approximation when FALSE", {
     theta <- seq(0, 2 * pi, length.out = 64)
     sig <- 10 + cos(theta) + 0.3 * sin(4 * theta)
 
-    w_def <- wavelet_spline_transform(sig, n_scales = 4)
-    w_det <- wavelet_spline_transform(sig, n_scales = 4, detail = TRUE)
-    w_app <- wavelet_spline_transform(sig, n_scales = 4, detail = FALSE)
+    w_def <- calculate_wavelets(sig, n_scales = 4)
+    w_det <- calculate_wavelets(sig, n_scales = 4, detail = TRUE)
+    w_app <- calculate_wavelets(sig, n_scales = 4, detail = FALSE)
 
     expect_equal(w_def, w_det)
     # Detail coefficients are centered around 0; approximation retains signal mean (~10)
@@ -678,7 +702,7 @@ test_that("refactored internal helpers (.resolve_contour_and_start, .render_zona
         theta <- seq(0, 2 * pi, length.out = 65)[-65]
         cnt <- cbind(X = 300 + 100 * cos(theta), Y = 300 + 60 * sin(theta))
         dists <- calculate_distances(cnt, n_points = 64)
-        wavs <- calculate_wavelets_analysis(dists, n_scales = 5)
+        wavs <- calculate_wavelets(dists, n_scales = 5)
         sc_info <- list(
             min_x = 50, max_x = 150, min_y = 50, max_y = 55,
             x1 = 50L, y1 = 52L, x2 = 150L, y2 = 52L,
@@ -762,5 +786,167 @@ test_that(".coo_is_clockwise and .coo_ensure_clockwise enforce clockwise orienta
         # Calculate distances starts at rostrum and traverses clockwise (Y increases into ventral region)
         dists <- calculate_distances(cnt, n_points = 64)
         expect_true(dists$perimeter$coords[2, 2] >= dists$perimeter$coords[1, 2] - 5)
+    }
+})
+
+test_that("calculate_efourier, extract_contour(align), align_contours, and detect_scale_bar validate inputs cleanly", {
+    skip_if_not_installed("EBImage")
+
+    theta <- seq(0, 2 * pi, length.out = 100)[-100]
+    ellipse_cnt <- cbind(X = 100 + 40 * cos(theta), Y = 80 + 20 * sin(theta))
+
+    # calculate_efourier validation and normalized vs raw modes
+    efd_norm <- calculate_efourier(ellipse_cnt, n_harmonics = 8, norm = TRUE)
+    efd_raw  <- calculate_efourier(ellipse_cnt, n_harmonics = 8, norm = FALSE)
+    expect_length(efd_norm$an, 8L)
+    expect_true(all(c("A", "B", "C", "D", "size", "theta", "psi") %in% names(efd_norm)))
+    expect_length(efd_raw$an, 8L)
+    expect_false("size" %in% names(efd_raw))
+    expect_error(calculate_efourier(NULL), "contour cannot be NULL")
+    expect_error(calculate_efourier(ellipse_cnt, n_harmonics = 0), "positive integer")
+    expect_error(calculate_efourier(ellipse_cnt, norm = NA), "logical value")
+
+    # extract_contour(align = TRUE) centers, aligns along PCA without reflection, preserves CW
+    sample_img <- system.file("extdata", "otolith.jpg", package = "aforoR")
+    if (sample_img == "") sample_img <- file.path("../../inst/extdata", "otolith.jpg")
+    skip_if_not(file.exists(sample_img), "Example image not found")
+
+    bin <- preprocess_image(sample_img)
+    expect_error(extract_contour(bin, align = "yes"), "align must be a logical value")
+    cnt_aligned <- extract_contour(bin, align = TRUE)
+    expect_true(aforoR:::.coo_is_clockwise(cnt_aligned))
+    expect_equal(unname(colMeans(cnt_aligned)), c(0, 0), tolerance = 1e-6)
+
+    # align_contours handles 2+ contours, 1 contour warning, and invalid inputs
+    expect_error(align_contours(list()), "cannot be empty")
+    expect_error(align_contours(ellipse_cnt), "non-empty list")
+    expect_error(align_contours(list(ellipse_cnt), n_points = 2), "integer >= 3")
+    expect_warning(
+        one_aligned <- align_contours(list(only = ellipse_cnt), n_points = 64),
+        "Only 1 contour provided"
+    )
+    expect_named(one_aligned, "only")
+    expect_true(aforoR:::.coo_is_clockwise(one_aligned$only))
+
+    rot_mat <- matrix(c(cos(0.4), -sin(0.4), sin(0.4), cos(0.4)), 2, 2)
+    rot_cnt <- ellipse_cnt %*% rot_mat
+    gpa_res <- align_contours(list(c1 = ellipse_cnt, c2 = rot_cnt), n_points = 64)
+    expect_named(gpa_res, c("c1", "c2"))
+    expect_equal(nrow(gpa_res$c1), 64L)
+    expect_equal(colnames(gpa_res$c1), c("X", "Y"))
+
+    # detect_scale_bar accepts file path, Image, and binary matrix; rejects invalid
+    expect_error(detect_scale_bar("missing_file_xyz.jpg"), "does not exist")
+    expect_error(detect_scale_bar(sample_img, scale_mm = -1), "positive numeric value")
+    expect_error(detect_scale_bar(123), "must be an Image object")
+    px_from_path <- detect_scale_bar(sample_img, scale_mm = 1)
+    img_obj <- read_and_process_image(sample_img)
+    px_from_img <- detect_scale_bar(img_obj, scale_mm = 1)
+    expect_equal(px_from_path, px_from_img, tolerance = 1e-10)
+
+    blank_mat <- matrix(FALSE, nrow = 100, ncol = 100)
+    expect_null(detect_scale_bar(blank_mat, scale_mm = 1))
+})
+
+test_that("automated process_images() matches manual step-by-step pipeline 1-to-1 (standard and GPA)", {
+    skip_if_not_installed("EBImage")
+
+    img1 <- system.file("extdata", "otolith_sample_1.jpg", package = "aforoR")
+    img2 <- system.file("extdata", "otolith_sample_2.jpg", package = "aforoR")
+    if (img1 == "") img1 <- file.path("../../inst/extdata", "otolith_sample_1.jpg")
+    if (img2 == "") img2 <- file.path("../../inst/extdata", "otolith_sample_2.jpg")
+    skip_if_not(file.exists(img1) && file.exists(img2), "Sample images not found")
+
+    tmp_parity <- file.path(tempdir(), "test_parity_auto_manual")
+    if (dir.exists(tmp_parity)) unlink(tmp_parity, recursive = TRUE)
+    dir.create(tmp_parity)
+    on.exit(unlink(tmp_parity, recursive = TRUE), add = TRUE)
+    file.copy(img1, file.path(tmp_parity, "s1.jpg"))
+    file.copy(img2, file.path(tmp_parity, "s2.jpg"))
+
+    # --- 1. Standard pipeline parity (without GPA) ---
+    suppressMessages(suppressWarnings(
+        auto_res <- process_images(
+            folder = tmp_parity, detect_scale = "auto",
+            wavelets = TRUE, ef = TRUE, procrustes = FALSE,
+            n_points = 128, n_harmonics = 16,
+            save = FALSE, testing = FALSE
+        )
+    ))
+
+    files_in_dir <- sort(list.files(tmp_parity, pattern = "\\.jpg$", full.names = TRUE))
+    for (i in seq_along(files_in_dir)) {
+        f <- files_in_dir[i]
+        nm <- basename(f)
+        img <- read_and_process_image(f)
+        px_mm <- suppressWarnings(detect_scale_bar(img, scale_mm = 1))
+        bin <- preprocess_image(img)
+        cnt <- extract_contour(bin)
+        dists <- calculate_distances(cnt, n_points = 128)
+        wavs <- calculate_wavelets(dists, n_scales = floor(log2(128)), detail = TRUE)
+        efd <- calculate_efourier(cnt, n_harmonics = 16, norm = TRUE)
+        morpho <- calculate_morphometrics(cnt, pixels_per_mm = px_mm)
+
+        expect_equal(auto_res$contours[[nm]], cnt, tolerance = 1e-10)
+        expect_equal(auto_res$polar[[nm]]$Distancia_Norm, dists$polar$normalized, tolerance = 1e-10)
+        expect_equal(auto_res$polar[[nm]]$Wavelet_5, wavs$polar[5, ], tolerance = 1e-10)
+        expect_equal(auto_res$polar[[nm]]$elliptic, c(efd$an, efd$bn, efd$cn, efd$dn), tolerance = 1e-10)
+        row_m <- auto_res$morphometrics[auto_res$morphometrics$Image == nm, ]
+        expect_equal(row_m$Area, morpho$Area, tolerance = 1e-10)
+        expect_equal(row_m$Feret_Max, morpho$Feret_Max, tolerance = 1e-10)
+    }
+
+    # --- 2. GPA pipeline parity (with Procrustes) ---
+    suppressMessages(suppressWarnings(
+        auto_gpa <- process_images(
+            folder = tmp_parity, detect_scale = "auto",
+            wavelets = TRUE, ef = TRUE, procrustes = TRUE,
+            n_points = 128, n_harmonics = 16,
+            save = FALSE, testing = FALSE
+        )
+    ))
+
+    raw_cnts <- lapply(files_in_dir, function(f) extract_contour(preprocess_image(read_and_process_image(f))))
+    names(raw_cnts) <- basename(files_in_dir)
+    man_aligned <- align_contours(raw_cnts, n_points = 128, start_points = "auto")
+
+    for (nm in names(man_aligned)) {
+        c_proc <- man_aligned[[nm]]
+        dists <- calculate_distances(c_proc, n_points = 128, start_point = 1L)
+        wavs <- calculate_wavelets(dists, n_scales = floor(log2(128)), detail = TRUE)
+        efd <- calculate_efourier(c_proc, n_harmonics = 16, norm = FALSE)
+
+        expect_equal(auto_gpa$contours[[nm]], c_proc, tolerance = 1e-10)
+        expect_equal(auto_gpa$polar[[nm]]$Distancia_Norm, dists$polar$normalized, tolerance = 1e-10)
+        expect_equal(auto_gpa$polar[[nm]]$Wavelet_5, wavs$polar[5, ], tolerance = 1e-10)
+        expect_equal(auto_gpa$polar[[nm]]$elliptic, c(efd$an, efd$bn, efd$cn, efd$dn), tolerance = 1e-10)
+    }
+
+    # --- 3. Custom start_points matrix with GPA preserves exact starting homology ---
+    # Pick custom non-rostrum vertices (e.g., index 50 and index 120) in raw pixel space
+    sp_mat <- rbind(
+        raw_cnts[[1]][50, ],
+        raw_cnts[[2]][120, ]
+    )
+    suppressMessages(suppressWarnings(
+        auto_gpa_custom <- process_images(
+            folder = tmp_parity, detect_scale = "auto",
+            start_points = sp_mat,
+            wavelets = TRUE, ef = TRUE, procrustes = TRUE,
+            n_points = 128, n_harmonics = 16,
+            save = FALSE, testing = FALSE
+        )
+    ))
+    man_aligned_custom <- align_contours(raw_cnts, n_points = 128, start_points = sp_mat)
+    for (nm in names(man_aligned_custom)) {
+        c_proc <- man_aligned_custom[[nm]]
+        dists <- calculate_distances(c_proc, n_points = 128, start_point = 1L)
+        wavs <- calculate_wavelets(dists, n_scales = floor(log2(128)), detail = TRUE)
+        efd <- calculate_efourier(c_proc, n_harmonics = 16, norm = FALSE)
+
+        expect_equal(auto_gpa_custom$contours[[nm]], c_proc, tolerance = 1e-10)
+        expect_equal(auto_gpa_custom$polar[[nm]]$Distancia_Norm, dists$polar$normalized, tolerance = 1e-10)
+        expect_equal(auto_gpa_custom$polar[[nm]]$Wavelet_5, wavs$polar[5, ], tolerance = 1e-10)
+        expect_equal(auto_gpa_custom$polar[[nm]]$elliptic, c(efd$an, efd$bn, efd$cn, efd$dn), tolerance = 1e-10)
     }
 })

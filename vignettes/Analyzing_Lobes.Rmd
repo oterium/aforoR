@@ -25,11 +25,11 @@ This tutorial shows how to quantify the number, depth, height, and crenulation o
 
 Definitions:
 
--   The lobe depth (*LD*) is estimated as: *LD*~i=1…n~ = normalized distance (*Peak*~i~ - *Valle*y~i~), where *LD*~1~ = *Peak*~1~ - *Valle*y~1~, *LD*~2~ = *Peak*~2~ - *Valley*~2~, and so on,
--   The height lobes (*HD*) is estimated as: *HD*~i=1…n~ = normalized distance (*Peak*~i~ - *Valle*y~i~), where *HD*~1~ = *Peak*~1~ - *Peak*~2~, *HD*~2~ = *Peak*~2~ - *Peak*~3~, and so on,
--   The crenulation lobes (*LC)* is estimated as: *LD*~i=1…n~ = distance between points (*Peak*~ip~ - *Peak*~ip~), where *LD*~1~ = *Peak*~1p~ - *Peak*~2p~, *LD*~2~ = *Peak*~2p~ - *Peak*~3p~, and so on.
+-   The lobe depth (*LD*) is estimated as: *LD*~i=1…n~ = normalized distance (*Peak*~i~ - *Valley*~i~), where *LD*~1~ = *Peak*~1~ - *Valley*~1~, *LD*~2~ = *Peak*~2~ - *Valley*~2~, and so on,
+-   The height of lobes (*HD*) is estimated as: *HD*~i=1…n~ = normalized height difference (*Peak*~i~ - *Peak*~i+1~), where *HD*~1~ = *Peak*~1~ - *Peak*~2~, *HD*~2~ = *Peak*~2~ - *Peak*~3~, and so on,
+-   The crenulation of lobes (*LC*) is estimated as: *LC*~i=1…n~ = distance between consecutive peaks (|*Peak*~i,p~ - *Peak*~i+1,p~|), where *LC*~1~ = |*Peak*~1p~ - *Peak*~2p~|, *LC*~2~ = |*Peak*~2p~ - *Peak*~3p~|, and so on.
 
-![](images/lobes-04.png){style="display:block; margin-left:auto; margin-right:auto;" width="353"}
+![Anatomical definition of otolith lobe depth (LD), height (HD), and crenulation (LC)](images/lobes-04.png){style="display:block; margin-left:auto; margin-right:auto;" width="353"}
 
 Premises:
 
@@ -39,7 +39,7 @@ Premises:
 
 To estimate the 2^nd^ scale of wavelet function and modify it following premises.
 
-![](images/method-lobes-02.png){style="display:block; margin-left:auto; margin-right:auto;" width="435"}
+![Step-by-step lobe peak and valley filtering on the 2nd wavelet scale](images/method-lobes-02.png){style="display:block; margin-left:auto; margin-right:auto;" width="435"}
 
 ## Estimating lobes
 

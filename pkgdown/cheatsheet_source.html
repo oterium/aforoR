@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>aforoR :: CHEAT SHEET</title>
+<style>
+  @page {
+    size: 297mm 210mm;
+    margin: 0;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: #1e293b;
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    font-size: 7.6pt;
+    line-height: 1.28;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page {
+    width: 297mm;
+    height: 209.5mm;
+    padding: 7.5mm 9.5mm 6mm 9.5mm;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+    background: #ffffff;
+  }
+  .page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  /* Header */
+  .cs-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1.6pt solid #1B5276;
+    padding-bottom: 2.2mm;
+    margin-bottom: 3.2mm;
+    flex-shrink: 0;
+  }
+  .cs-title-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .cs-title {
+    font-size: 20pt;
+    font-weight: 300;
+    letter-spacing: -0.3px;
+    color: #0f172a;
+    margin: 0;
+  }
+  .cs-title strong {
+    font-weight: 700;
+    color: #1B5276;
+  }
+  .cs-subtitle {
+    font-size: 8.5pt;
+    color: #475569;
+    margin-left: 8px;
+    font-weight: 500;
+  }
+  .cs-logo {
+    height: 14.5mm;
+    width: auto;
+    display: block;
+  }
+
+  /* 3-Column Body */
+  .cols {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    overflow: hidden;
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 2.3mm;
+    padding: 0 3.8mm;
+    overflow: hidden;
+  }
+  .col:first-child {
+    padding-left: 0;
+  }
+  .col:last-child {
+    padding-right: 0;
+  }
+  .col:not(:last-child) {
+    border-right: 0.75pt solid #cbd5e1;
+  }
+
+  /* Typography */
+  h2 {
+    font-size: 11.2pt;
+    font-weight: 700;
+    color: #1B5276;
+    margin: 0 0 1mm 0;
+    padding-bottom: 0.6mm;
+    border-bottom: 1pt solid #93c5fd;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  h2 .tag {
+    font-size: 6.7pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    background: #e0eef7;
+    color: #1B5276;
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  h3 {
+    font-size: 8.1pt;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 1mm 0 0.6mm 0;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  p {
+    margin: 0 0 1mm 0;
+  }
+  ul {
+    margin: 0 0 1mm 0;
+    padding-left: 3.8mm;
+  }
+  li {
+    margin-bottom: 0.55mm;
+  }
+  code {
+    font-family: Consolas, "Fira Code", "Courier New", monospace;
+    font-size: 6.95pt;
+    color: #0f172a;
+    background: #f1f5f9;
+    padding: 0 2px;
+    border-radius: 2px;
+  }
+  .fn {
+    font-family: Consolas, "Fira Code", monospace;
+    font-weight: 700;
+    color: #1B5276;
+    background: #e8f2f8;
+    padding: 0 3px;
+    border-radius: 2px;
+  }
+  pre {
+    font-family: Consolas, "Fira Code", "Courier New", monospace;
+    font-size: 6.55pt;
+    line-height: 1.24;
+    background: #f8fafc;
+    border: 0.7pt solid #cbd5e1;
+    border-left: 2.5pt solid #1B5276;
+    border-radius: 3px;
+    padding: 2.6px 5px;
+    margin: 0.7mm 0 1mm 0;
+    white-space: pre-wrap;
+    color: #0f172a;
+  }
+  pre .cm { color: #64748b; }
+  pre .kw { color: #1B5276; font-weight: 700; }
+  pre .st { color: #0f766e; }
+  pre .fn { background: transparent; padding: 0; color: #1B5276; font-weight: 700; }
+
+  /* Boxes & Checklists */
+  .box {
+    background: #f1f5f9;
+    border: 0.7pt solid #cbd5e1;
+    border-radius: 4px;
+    padding: 2.2mm 2.8mm;
+    margin: 0.4mm 0;
+  }
+  .box-green {
+    background: #f0fdf4;
+    border-color: #86efac;
+  }
+  .box-warn {
+    background: #fffbeb;
+    border-color: #fcd34d;
+  }
+  .checklist {
+    list-style: none;
+    padding-left: 0;
+    margin: 0 0 0.8mm 0;
+  }
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 4.5px;
+    margin-bottom: 0.8mm;
+  }
+  .chk {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 10px;
+    height: 10px;
+    min-width: 10px;
+    background: #5991BC;
+    color: #ffffff;
+    font-size: 7pt;
+    font-weight: 700;
+    border-radius: 2px;
+    margin-top: 1px;
+  }
+  .chk-g { background: #489d6b; }
+  .chk-p { background: #7B5EA7; }
+
+  /* 3-badge row */
+  .badges {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2mm;
+    margin: 0.8mm 0;
+  }
+  .badge-card {
+    background: #ffffff;
+    border: 0.7pt solid #cbd5e1;
+    border-top: 2pt solid #5991BC;
+    border-radius: 3px;
+    padding: 1.5mm 1.8mm;
+    text-align: center;
+  }
+  .badge-card.b-green { border-top-color: #66B587; }
+  .badge-card.b-purple { border-top-color: #7B5EA7; }
+  .badge-card strong {
+    display: block;
+    font-size: 7.4pt;
+    color: #0f172a;
+    margin-bottom: 0.4mm;
+  }
+  .badge-card span {
+    font-size: 6.5pt;
+    color: #475569;
+    display: block;
+    line-height: 1.18;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 6.85pt;
+    margin: 0.5mm 0 0.8mm 0;
+  }
+  th {
+    background: #1B5276;
+    color: #ffffff;
+    text-align: left;
+    padding: 1.8px 4px;
+    font-weight: 700;
+    font-size: 6.7pt;
+  }
+  td {
+    padding: 1.7px 4px;
+    border-bottom: 0.5pt solid #e2e8f0;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td {
+    background: #f8fafc;
+  }
+
+  /* Footer */
+  .cs-footer {
+    border-top: 0.9pt solid #94a3b8;
+    padding-top: 1.4mm;
+    margin-top: 2mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 6.8pt;
+    color: #475569;
+    flex-shrink: 0;
+  }
+  .cs-footer strong {
+    color: #1B5276;
+  }
+  .formula {
+    font-family: "Times New Roman", Georgia, serif;
+    font-style: italic;
+    font-size: 7.7pt;
+    color: #0f172a;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================ PAGE 1 ============================ -->
+<div class="page">
+  <div class="cs-header">
+    <div class="cs-title-wrap">
+      <h1 class="cs-title"><strong>aforoR</strong> : : CHEAT SHEET</h1>
+      <span class="cs-subtitle">Automated &amp; Step-by-Step Otolith Shape Analysis (v0.3.0)</span>
+    </div>
+    <img src="../man/figures/logo.png" alt="aforoR logo" class="cs-logo">
+  </div>
+
+  <div class="cols">
+    <!-- PAGE 1 COL 1 -->
+    <div class="col">
+      <div>
+        <h2>AFORO Standard &amp; Folder Layout <span class="tag">Convention</span></h2>
+        <p><strong>1-to-1 parity</strong> between automated batch processing (<code>process_images()</code>) and step-by-step manual functions. Both traverse contours <strong>clockwise</strong> from the anatomical rostrum.</p>
+
+        <!-- Orientation & Zones SVG -->
+        <svg viewBox="0 0 295 84" width="100%" style="display:block; margin: 1mm 0;">
+          <rect x="0" y="0" width="295" height="84" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/>
+          <!-- Otolith schematic outline divided into 4 non-overlapping clockwise zones -->
+          <path d="M 106,42 C 102,55 86,64 62,65" fill="none" stroke="#06B6D4" stroke-width="2.7" stroke-linecap="round"/>
+          <path d="M 62,65 C 38,66 23,57 22,42" fill="none" stroke="#EAB308" stroke-width="2.7" stroke-linecap="round"/>
+          <path d="M 22,42 C 23,27 39,19 62,20" fill="none" stroke="#EC4899" stroke-width="2.7" stroke-linecap="round"/>
+          <path d="M 62,20 C 81,20 94,26 99,33 L 92,36 L 106,42" fill="none" stroke="#00B894" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Centroid & Rostrum -->
+          <line x1="58" y1="42" x2="66" y2="42" stroke="#dc2626" stroke-width="1.6"/>
+          <line x1="62" y1="38" x2="62" y2="46" stroke="#dc2626" stroke-width="1.6"/>
+          <circle cx="106" cy="42" r="3.4" fill="#dc2626"/>
+          <text x="62" y="11" text-anchor="middle" font-size="7.3" font-weight="bold" fill="#1B5276">Dorsal (Top) &bull; Sulcus Up</text>
+          <text x="112" y="44" font-size="7.3" font-weight="bold" fill="#dc2626">Rostrum (0.0)</text>
+          <text x="19" y="44" text-anchor="end" font-size="6.7" fill="#475569">Post.</text>
+          <text x="62" y="78" text-anchor="middle" font-size="6.9" fill="#475569">Ventral (Bottom) &bull; Clockwise &rarr;</text>
+          <!-- Legend on right -->
+          <rect x="172" y="10" width="8" height="8" rx="1.5" fill="#06B6D4"/><text x="184" y="17" font-size="7.2" fill="#0f172a"><strong>Zone 1</strong> (0.00–0.25) Rostrum&rarr;Ventral</text>
+          <rect x="172" y="25" width="8" height="8" rx="1.5" fill="#EAB308"/><text x="184" y="32" font-size="7.2" fill="#0f172a"><strong>Zone 2</strong> (0.25–0.50) Ventral&rarr;Post.</text>
+          <rect x="172" y="40" width="8" height="8" rx="1.5" fill="#EC4899"/><text x="184" y="47" font-size="7.2" fill="#0f172a"><strong>Zone 3</strong> (0.50–0.75) Post.&rarr;Dorsal</text>
+          <rect x="172" y="55" width="8" height="8" rx="1.5" fill="#00B894"/><text x="184" y="62" font-size="7.2" fill="#0f172a"><strong>Zone 4</strong> (0.75–1.00) Dorsal&rarr;Rostrum</text>
+          <text x="172" y="76" font-size="6.8" fill="#dc2626"><strong>+</strong> Centroid &nbsp;&nbsp; <strong>&#9679;</strong> Start point (1)</text>
+        </svg>
+
+        <ul class="checklist">
+          <li><span class="chk">&#10003;</span><span>Organize images in <strong>homogeneous folders</strong> per species/stock (critical for GPA consensus shape).</span></li>
+          <li><span class="chk">&#10003;</span><span>Supports <code>.jpg</code>, <code>.jpeg</code>, <code>.png</code>, <code>.tif</code>, <code>.tiff</code>; uniform dark background recommended.</span></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Pipeline State Transitions <span class="tag">Workflow Map</span></h2>
+        <p>Functions move data across states from disk images to aligned contours, descriptors, and exported tables:</p>
+
+        <!-- RStudio-style State Transition Matrix SVG -->
+        <svg viewBox="0 0 295 206" width="100%" style="display:block; border: 0.7pt solid #cbd5e1; border-radius: 4px; background: #ffffff;">
+          <!-- Column shades -->
+          <rect x="115" y="0" width="25" height="206" fill="#f8fafc"/>
+          <rect x="165" y="0" width="25" height="206" fill="#f8fafc"/>
+          <rect x="215" y="0" width="25" height="206" fill="#f8fafc"/>
+          <rect x="265" y="0" width="30" height="206" fill="#f8fafc"/>
+          <!-- Header row -->
+          <rect x="0" y="0" width="295" height="36" fill="#f1f5f9"/>
+          <line x1="0" y1="36" x2="295" y2="36" stroke="#94a3b8" stroke-width="0.9"/>
+          <text x="5" y="23" font-size="7.4" font-weight="bold" fill="#1B5276">Function</text>
+          <g font-size="6.8" font-weight="bold" fill="#334155">
+            <text transform="translate(130,32) rotate(-55)">Disk</text>
+            <text transform="translate(155,32) rotate(-55)">Image</text>
+            <text transform="translate(180,32) rotate(-55)">Binary</text>
+            <text transform="translate(205,32) rotate(-55)">Contour</text>
+            <text transform="translate(230,32) rotate(-55)">Aligned</text>
+            <text transform="translate(255,32) rotate(-55)">Descr.</text>
+            <text transform="translate(282,32) rotate(-55)">Files</text>
+          </g>
+          <!-- Grid horizontal lines -->
+          <g stroke="#e2e8f0" stroke-width="0.5">
+            <line x1="0" y1="53" x2="295" y2="53"/><line x1="0" y1="70" x2="295" y2="70"/>
+            <line x1="0" y1="87" x2="295" y2="87"/><line x1="0" y1="104" x2="295" y2="104"/>
+            <line x1="0" y1="121" x2="295" y2="121"/><line x1="0" y1="138" x2="295" y2="138"/>
+            <line x1="0" y1="155" x2="295" y2="155"/><line x1="0" y1="172" x2="295" y2="172"/>
+            <line x1="0" y1="189" x2="295" y2="189"/>
+          </g>
+          <!-- Rows -->
+          <g font-family="Consolas, monospace" font-size="6.4" fill="#0f172a">
+            <text x="4" y="47">read_and_process_image()</text>
+            <text x="4" y="64">detect_ / select_scale_bar()</text>
+            <text x="4" y="81">preprocess_image()</text>
+            <text x="4" y="98">extract_contour()</text>
+            <text x="4" y="115">align_contours()</text>
+            <text x="4" y="132">calculate_distances()</text>
+            <text x="4" y="149">calculate_wavelets() / _css()</text>
+            <text x="4" y="166">calculate_efourier() / morph()</text>
+            <text x="4" y="183">save_visualization* / results()</text>
+            <text x="4" y="200" font-weight="bold" fill="#1B5276">process_images()  [BATCH]</text>
+          </g>
+          <!-- Arrows & dots -->
+          <!-- Row 1: Disk -> Image -->
+          <line x1="127" y1="45" x2="152" y2="45" stroke="#1B5276" stroke-width="1.3"/><circle cx="127" cy="45" r="2.7" fill="#fff" stroke="#1B5276" stroke-width="1.2"/><circle cx="152" cy="45" r="2.7" fill="#1B5276"/>
+          <!-- Row 2: Image -> scale -->
+          <circle cx="152" cy="62" r="2.7" fill="#fff" stroke="#5991BC" stroke-width="1.2"/><line x1="152" y1="62" x2="252" y2="62" stroke="#5991BC" stroke-width="1" stroke-dasharray="2,1.5"/><circle cx="252" cy="62" r="2.7" fill="#5991BC"/>
+          <!-- Row 3: Image -> Binary -->
+          <line x1="152" y1="79" x2="177" y2="79" stroke="#1B5276" stroke-width="1.3"/><circle cx="152" cy="79" r="2.7" fill="#fff" stroke="#1B5276" stroke-width="1.2"/><circle cx="177" cy="79" r="2.7" fill="#1B5276"/>
+          <!-- Row 4: Binary -> Contour (+ optional Aligned) -->
+          <line x1="177" y1="96" x2="202" y2="96" stroke="#1B5276" stroke-width="1.3"/><line x1="202" y1="96" x2="227" y2="96" stroke="#66B587" stroke-width="1" stroke-dasharray="2,1.5"/><circle cx="177" cy="96" r="2.7" fill="#fff" stroke="#1B5276" stroke-width="1.2"/><circle cx="202" cy="96" r="2.7" fill="#1B5276"/><circle cx="227" cy="96" r="2.4" fill="#66B587"/>
+          <!-- Row 5: Contour -> Aligned (GPA) -->
+          <line x1="202" y1="113" x2="227" y2="113" stroke="#66B587" stroke-width="1.3"/><circle cx="202" cy="113" r="2.7" fill="#fff" stroke="#66B587" stroke-width="1.2"/><circle cx="227" cy="113" r="2.7" fill="#66B587"/>
+          <!-- Row 6: Contour/Aligned -> Descr -->
+          <line x1="202" y1="130" x2="252" y2="130" stroke="#7B5EA7" stroke-width="1.3"/><circle cx="202" cy="130" r="2.7" fill="#fff" stroke="#7B5EA7" stroke-width="1.2"/><circle cx="227" cy="130" r="2.4" fill="#fff" stroke="#7B5EA7" stroke-width="1.2"/><circle cx="252" cy="130" r="2.7" fill="#7B5EA7"/>
+          <!-- Row 7: Descr -> Descr -->
+          <circle cx="202" cy="147" r="2.2" fill="#fff" stroke="#7B5EA7" stroke-width="1.1"/><line x1="202" y1="147" x2="252" y2="147" stroke="#7B5EA7" stroke-width="1.3"/><circle cx="252" cy="147" r="2.7" fill="#7B5EA7"/>
+          <!-- Row 8: Contour/Aligned -> Descr -->
+          <line x1="202" y1="164" x2="252" y2="164" stroke="#7B5EA7" stroke-width="1.3"/><circle cx="202" cy="164" r="2.7" fill="#fff" stroke="#7B5EA7" stroke-width="1.2"/><circle cx="227" cy="164" r="2.4" fill="#fff" stroke="#7B5EA7" stroke-width="1.2"/><circle cx="252" cy="164" r="2.7" fill="#7B5EA7"/>
+          <!-- Row 9: Descr -> Files -->
+          <line x1="252" y1="181" x2="278" y2="181" stroke="#0f766e" stroke-width="1.3"/><circle cx="252" cy="181" r="2.7" fill="#fff" stroke="#0f766e" stroke-width="1.2"/><circle cx="278" cy="181" r="2.7" fill="#0f766e"/>
+          <!-- Row 10: Batch Disk -> all -> Files -->
+          <line x1="127" y1="198" x2="278" y2="198" stroke="#1B5276" stroke-width="1.6"/>
+          <circle cx="127" cy="198" r="2.7" fill="#fff" stroke="#1B5276" stroke-width="1.3"/>
+          <circle cx="202" cy="198" r="2.3" fill="#5991BC"/>
+          <circle cx="227" cy="198" r="2.3" fill="#66B587"/>
+          <circle cx="252" cy="198" r="2.7" fill="#7B5EA7"/>
+          <circle cx="278" cy="198" r="2.7" fill="#1B5276"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- PAGE 1 COL 2 -->
+    <div class="col">
+      <div>
+        <h2>Automated Batch <span class="tag">process_images()</span></h2>
+        <p>Runs the entire pipeline across all images in <code>folder</code> (or recursively with <code>subfolder = TRUE</code>), returning results in memory and optionally saving CSVs &amp; JPEGs.</p>
+<pre><span class="kw">res</span> &lt;- <span class="fn">process_images</span>(
+  folder = <span class="st">"path/to/species"</span>, subfolder = <span class="kw">FALSE</span>,
+  detect_scale = <span class="st">"auto"</span>,      <span class="cm"># "none" | "auto" | "manual"</span>
+  start_points = <span class="st">"auto"</span>,      <span class="cm"># "auto" | "manual" | Nx2 matrix</span>
+  procrustes = <span class="kw">FALSE</span>,         <span class="cm"># GPA consensus alignment</span>
+  coordinates = <span class="st">"both"</span>,       <span class="cm"># "both" | "polar" | "cartesian"</span>
+  wavelets = <span class="kw">TRUE</span>, ef = <span class="kw">TRUE</span>, n_points = 512, n_harmonics = 32,
+  cores = 4, save = <span class="kw">TRUE</span>, testing = <span class="kw">TRUE</span>
+)</pre>
+        <table>
+          <thead><tr><th>Mode</th><th>Disk Side Effects</th><th>Returned Value (Invisible)</th></tr></thead>
+          <tbody>
+            <tr><td><code>save=TRUE, testing=TRUE</code></td><td>Writes <code>Polar/</code>, <code>Cartesian/</code> CSVs + <code>zonal_*</code>/<code>wavelet_*</code> JPEGs</td><td><code>list(morphometrics, polar, perimeter, contours)</code></td></tr>
+            <tr><td><code>save=FALSE, testing=FALSE</code></td><td><strong>Zero disk writes</strong> (safe on read-only paths like <code>extdata</code>)</td><td>Same full list in memory; named by image filename</td></tr>
+            <tr><td><code>subfolder=TRUE</code></td><td>Processes each image subfolder independently</td><td>Named list of per-folder result lists</td></tr>
+          </tbody>
+        </table>
+        <div class="box box-green" style="margin-top: 1.2mm;">
+          <strong>Multicore safety:</strong> Set <code>cores &gt; 1</code> to parallelize across images; automatically clamps to &le;2 cores in CRAN/CI environments.
+        </div>
+      </div>
+
+      <div>
+        <h2>Scale &amp; Rostrum Calibration <span class="tag">Step 1</span></h2>
+        <h3>Physical Scale Bar Calibration</h3>
+        <ul class="checklist">
+          <li><span class="chk">&#10003;</span><span><span class="fn">detect_scale_bar(image, scale_mm = 1)</span> Auto-detects horizontal, vertical, inverted plaque, or pure red bars; returns <code>px/mm</code> with <code>attr(px_mm, "scale_info")</code>.</span></li>
+          <li><span class="chk">&#10003;</span><span><span class="fn">select_scale_bar(image, scale_mm = 1)</span> Prompts 2 mouse clicks (start &amp; end, no snapping) for low-contrast or custom rulers.</span></li>
+        </ul>
+<pre>px_mm &lt;- <span class="fn">detect_scale_bar</span>(img, scale_mm = 1)
+<span class="cm"># If automatic fails, interactively click 2 points:</span>
+<span class="cm"># px_mm &lt;- select_scale_bar(img, scale_mm = 1)</span></pre>
+
+        <h3>Anatomical Starting Point (Rostrum = 0.0)</h3>
+        <ul class="checklist">
+          <li><span class="chk chk-p">&#10003;</span><span><span class="fn">select_starting_point(image, contour = NULL)</span> Plots contour (cyan) &amp; rightmost candidate (yellow <code>o</code>); left-click snaps to nearest vertex, right-click/<code>Esc</code> keeps auto.</span></li>
+          <li><span class="chk chk-p">&#10003;</span><span>In <code>process_images()</code>, pass <code>start_points = "manual"</code> or an <code>N &times; 2</code> matrix (or <code>data.frame(Image, X, Y)</code>) with <code>subfolder = FALSE</code>.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- PAGE 1 COL 3 -->
+    <div class="col">
+      <div>
+        <h2>Preprocessing &amp; Contours <span class="tag">Step 2 &amp; 3</span></h2>
+
+        <h3>1. Load &amp; Normalize Channels</h3>
+        <p><span class="fn">read_and_process_image(image)</span> reads paths or <code>Image</code> objects and strips alpha from 2-channel (grayscale+alpha) TIFFs.</p>
+
+        <h3>2. Gaussian Smoothing &amp; Binarization</h3>
+<pre>bin &lt;- <span class="fn">preprocess_image</span>(
+  img, threshold = <span class="kw">NULL</span>,
+  blur_size = <span class="st">"auto"</span>, blur_sigma = <span class="st">"auto"</span>,
+  threshold_method = <span class="st">"adaptive"</span>, threshold_factor = 1.0
+)</pre>
+        <div class="badges">
+          <div class="badge-card"><strong>"adaptive" (default)</strong><span>3-class Otsu separates background, translucent edge, and dense core</span></div>
+          <div class="badge-card b-green"><strong>"otsu"</strong><span>Standard 2-class Otsu threshold (fast, high contrast)</span></div>
+          <div class="badge-card b-purple"><strong>"fixed"</strong><span>Requires numeric <code>threshold</code> in <code>[0,1]</code></span></div>
+        </div>
+        <p style="font-size: 6.9pt; color: #475569;"><strong>Auto blur:</strong> <code>blur_size = ~1%</code> of <code>min(W, H)</code>, <code>blur_sigma = blur_size / 3.5</code>. Set <code>downsample_threshold = TRUE</code> for 4K images.</p>
+
+        <h3>3. Main Contour Extraction</h3>
+<pre>cnt &lt;- <span class="fn">extract_contour</span>(bin, min_points = 200, min_area = <span class="st">"auto"</span>, align = <span class="kw">FALSE</span>)</pre>
+        <ul class="checklist">
+          <li><span class="chk">&#10003;</span><span><code>min_area = "auto"</code> adapts to <code>0.5%</code> of image area (bounded <code>[500, 5000] px&sup2;</code>); discards outer frame borders &ge;<code>85%</code>.</span></li>
+          <li><span class="chk">&#10003;</span><span>Guarantees <strong>clockwise</strong> AFORO order. Set <code>align = TRUE</code> for single-contour PCA/SVD alignment (proper rotation, no mirroring).</span></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Multi-Specimen Alignment (GPA) <span class="tag">Step 4</span></h2>
+        <p><span class="fn">align_contours(contours, n_points = 512, max_iter = 30, tol = 1e-5, start_points = "auto")</span> applies Generalized Procrustes Analysis across a list of contours—matching <code>process_images(..., procrustes = TRUE)</code>.</p>
+<pre>raw_cnts &lt;- <span class="kw">lapply</span>(files, <span class="kw">function</span>(f) <span class="fn">extract_contour</span>(<span class="fn">preprocess_image</span>(f)))
+aligned  &lt;- <span class="fn">align_contours</span>(raw_cnts, n_points = 512, start_points = <span class="st">"auto"</span>)</pre>
+        <div class="box box-warn">
+          <strong>Homologous Ordering Before GPA:</strong> Every contour is reordered to its <code>start_points</code> (<code>"auto"</code>, list, or <code>N &times; 2</code> matrix) and clockwise direction <em>prior</em> to resampling &amp; Procrustes alignment. Row <code>1</code> of every aligned contour is the rostrum: pass <code>start_point = 1L</code> to <code>calculate_distances()</code> and <code>norm = FALSE</code> to <code>calculate_efourier()</code> afterwards.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cs-footer">
+    <span><strong>aforoR</strong> v0.3.0 &bull; MIT License &bull; Otero-Ferrer, Tuset, Manjabacas &amp; Lombarte (2026)</span>
+    <span>Website &amp; Tutorials: https://oterium.github.io/aforoR/ &bull; Page 1 of 2</span>
+  </div>
+</div>
+
+<!-- ============================ PAGE 2 ============================ -->
+<div class="page">
+  <div class="cs-header">
+    <div class="cs-title-wrap">
+      <h1 class="cs-title"><strong>aforoR</strong> : : CHEAT SHEET</h1>
+      <span class="cs-subtitle">Shape Descriptors, Morphometrics, Point Selection (DHB) &amp; Export</span>
+    </div>
+    <img src="../man/figures/logo.png" alt="aforoR logo" class="cs-logo">
+  </div>
+
+  <div class="cols">
+    <!-- PAGE 2 COL 1 -->
+    <div class="col">
+      <div>
+        <h2>Shape Descriptors <span class="tag">Wavelets &bull; EFD &bull; CSS</span></h2>
+
+        <h3>1. Coordinate Signals</h3>
+        <p><span class="fn">calculate_distances(contour, n_points = 512, start_point = "auto")</span> resamples clockwise from <code>start_point</code> (<code>"auto"</code>, <code>"manual"</code>, index, or <code>c(x, y)</code>):</p>
+        <table>
+          <thead><tr><th>System</th><th>Sampling Geometry</th><th>Best For (Piera et al., 2005)</th></tr></thead>
+          <tbody>
+            <tr><td><code>$polar</code></td><td>Equal angular increments around centroid</td><td>Oval/regular contours; strict angular homology</td></tr>
+            <tr><td><code>$perimeter</code></td><td>Equidistant arc-length steps along outline</td><td>Irregular contours with deep notches/lobes (no shadowing)</td></tr>
+          </tbody>
+        </table>
+
+        <h3>2. Multi-Scale Wavelets (Unified Function)</h3>
+        <p><span class="fn">calculate_wavelets(data, n_scales = 9, detail = TRUE)</span> computes stationary B-spline <em>&agrave; trous</em> wavelets (non-decimated, length preserved at all scales). Polymorphic: accepts <code>calculate_distances()</code> output <strong>or</strong> a 1D numeric vector.</p>
+<pre>wavs   &lt;- <span class="fn">calculate_wavelets</span>(dists, n_scales = 9, detail = <span class="kw">TRUE</span>)
+wav_1d &lt;- <span class="fn">calculate_wavelets</span>(dists$polar$normalized, 5)</pre>
+        <table>
+          <thead><tr><th>Scale</th><th>Frequency Band</th><th>Recommended Application</th></tr></thead>
+          <tbody>
+            <tr><td><strong>1 – 3</strong></td><td>High frequency</td><td>Micro-texture, edge serrations &amp; lobe analysis (scale 2)</td></tr>
+            <tr><td><strong>2 – 4</strong></td><td>Mid-high</td><td>Phenotype discrimination (scale 4) &amp; stock separation</td></tr>
+            <tr><td><strong>5</strong></td><td>Mid frequency</td><td>Species identification (e.g., <code>Aphanopus_W5</code>)</td></tr>
+            <tr><td><strong>6 – 9</strong></td><td>Low frequency</td><td>Macro-outline &amp; higher-level organism classification</td></tr>
+          </tbody>
+        </table>
+
+        <h3>3. Elliptic Fourier Descriptors (Kuhl &amp; Giardina, 1982)</h3>
+<pre>efd &lt;- <span class="fn">calculate_efourier</span>(cnt, n_harmonics = 32, norm = <span class="kw">TRUE</span>)</pre>
+        <p>Returns harmonics <code>an</code>, <code>bn</code>, <code>cn</code>, <code>dn</code> &amp; DC offsets <code>ao</code>, <code>co</code>. Use <code>norm = TRUE</code> on raw contours (invariant to size/rotation/phase) and <code>norm = FALSE</code> on GPA-aligned contours.</p>
+
+        <h3>4. Curvature Scale Space (CSS)</h3>
+<pre>css &lt;- <span class="fn">calculate_css</span>(cnt, n_points = 512, sigma_max = 10, start_point = <span class="st">"auto"</span>)
+<span class="fn">plot</span>(css, show_zones = <span class="kw">TRUE</span>)  <span class="cm"># Zones 1-4; n_points="max" for full res</span></pre>
+      </div>
+    </div>
+
+    <!-- PAGE 2 COL 2 -->
+    <div class="col" style="gap: 1.5mm;">
+      <div>
+        <h2>Morphometrics &amp; Allometry <span class="tag">Size &amp; Indices</span></h2>
+        <p><span class="fn">calculate_morphometrics(contour, pixels_per_mm = NULL)</span> extracts direct geometric &amp; Feret measures (<code>"px"</code> unscaled, <code>"mm"</code> when scaled):</p>
+        <table>
+          <thead><tr><th>Field</th><th>Definition</th></tr></thead>
+          <tbody>
+            <tr><td><code>Area</code>, <code>Perimeter</code></td><td>Shoelace polygon area &amp; Euclidean boundary length</td></tr>
+            <tr><td><code>Length</code>, <code>Width</code></td><td>Major / minor dimensions of PCA-aligned bounding box</td></tr>
+            <tr><td><code>Feret_Max</code>, <code>Min</code></td><td>Max caliper diameter &amp; min tangent width (360&deg; sweep)</td></tr>
+            <tr><td><code>PCA_Angle</code>, <code>Units</code></td><td>Major inertia axis angle in <code>[0, 180)</code> deg; <code>"px"</code> or <code>"mm"</code></td></tr>
+          </tbody>
+        </table>
+        <ul class="checklist" style="margin-bottom: 0;">
+          <li><span class="chk chk-g">&#10003;</span><span><span class="fn">calculate_rol(OL, FL)</span> &nbsp;<span class="formula">ROL = (OL &times; 100) / FL</span></span></li>
+          <li><span class="chk chk-g">&#10003;</span><span><span class="fn">calculate_ros(OA, FL)</span> &nbsp;<span class="formula">ROS = (OA &times; 1000) / FL&sup3;</span></span></li>
+          <li><span class="chk chk-g">&#10003;</span><span><span class="fn">calculate_relative_indices(OL, OA, FL)</span> &rarr; <code>data.frame(ROL, ROS)</code></span></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Optimal Point Selection <span class="tag">Delaigle, Hall &amp; Bathia</span></h2>
+        <p><span class="fn">select_points_dhb()</span> sequentially selects non-redundant contour/wavelet indices (1..512) minimizing classification error (Delaigle, Hall &amp; Bathia, 2012):</p>
+<pre>dhb &lt;- <span class="fn">select_points_dhb</span>(
+  data = Aphanopus_W5[, 3:514], grouping = Aphanopus_W5$Species,
+  method = <span class="st">"lda"</span>, cv = <span class="kw">TRUE</span>, p = 0.01, delta_t = 0.01,
+  mean_error = <span class="st">"mgroups"</span>, parallel = <span class="kw">FALSE</span>
+)</pre>
+        <table>
+          <thead><tr><th>Arg</th><th>Options / Behavior</th></tr></thead>
+          <tbody>
+            <tr><td><code>method</code></td><td><code>"lda"</code>, <code>"qda"</code>, <code>"NaiveBayes"</code>, <code>"logistic"</code>, <code>"knn"</code>, <code>"svm"</code></td></tr>
+            <tr><td><code>mean_error</code></td><td><code>"mgroups"</code> (balanced per-class) or <code>"mtotal"</code> (overall)</td></tr>
+            <tr><td><code>delta_t</code></td><td>Min spacing <code>2*floor(delta_t*ncol)</code> across <em>all</em> selected points</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size: 6.6pt; color: #475569; margin-bottom: 0.4mm;"><strong>vs. <code>ddalpha</code>:</strong> <code>ddalpha::compclassf.train()</code> focuses on depth classifiers; <code>select_points_dhb()</code> takes <code>N&times;512</code> matrices directly with <code>svm</code>/<code>NaiveBayes</code>/<code>logistic</code> &amp; <code>mgroups</code>.</p>
+      </div>
+
+      <div>
+        <h2>Built-in Data &amp; Samples <span class="tag">Datasets</span></h2>
+        <div class="box" style="padding: 1.5mm 2.2mm; margin-top: 0.2mm;">
+          <ul class="checklist" style="margin-bottom: 0; font-size: 6.8pt;">
+            <li><span class="chk">&#10003;</span><span><code>Aphanopus</code> (morphometrics/SL, 14 cols) &bull; <code>Aphanopus_W5</code> (scale 5, 514 cols)</span></li>
+            <li style="margin-bottom: 0;"><span class="chk chk-g">&#10003;</span><span><code>Aphanopus_EF</code> (EFD harmonics, 129 cols) &bull; <code>system.file("extdata", package="aforoR")</code></span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 2 COL 3 -->
+    <div class="col">
+      <div>
+        <h2>Visualization &amp; Export <span class="tag">Step 5</span></h2>
+        <ul class="checklist">
+          <li><span class="chk">&#10003;</span><span><span class="fn">save_visualization()</span> / <span class="fn">save_visualization_perimeter()</span> overlay centroid (<code>+</code>), rostrum (<code>o</code>), 4 zones, and optional <code>scale_info = attr(px_mm, "scale_info")</code> onto <code>zonal_*.jpg</code> &amp; <code>wavelet_*.jpg</code>.</span></li>
+          <li><span class="chk">&#10003;</span><span><span class="fn">create_result_structure(distances, wavelets, image_name, elliptic_coef, result_type)</span> accepts either full lists from <code>calculate_distances()</code>/<code>calculate_wavelets()</code> or their <code>$polar</code>/<code>$perimeter</code> sub-components.</span></li>
+          <li><span class="chk">&#10003;</span><span><span class="fn">save_analysis_results(list_res, output_dir, result_type)</span> writes <code>;</code>-delimited CSVs: <code>DistanciaEN.csv</code>, <code>Distancia_NormEN.csv</code>, <code>Wavelet_&lt;k&gt;EN.csv</code>, <code>Coords.csv</code>, <code>EllipticCoeEN.csv</code> (+ <code>MorphometricsEN.csv</code> in batch).</span></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Complete 1-to-1 Manual Recipe <span class="tag">Copy &amp; Run</span></h2>
+<pre><span class="kw">library</span>(aforoR)
+f &lt;- system.file(<span class="st">"extdata"</span>, <span class="st">"otolith.jpg"</span>, package = <span class="st">"aforoR"</span>)
+img    &lt;- <span class="fn">read_and_process_image</span>(f)
+px_mm  &lt;- <span class="fn">detect_scale_bar</span>(img, scale_mm = 1)
+cnt    &lt;- <span class="fn">extract_contour</span>(<span class="fn">preprocess_image</span>(img))
+morpho &lt;- <span class="fn">calculate_morphometrics</span>(cnt, pixels_per_mm = px_mm)
+dists  &lt;- <span class="fn">calculate_distances</span>(cnt, n_points = 512)
+wavs   &lt;- <span class="fn">calculate_wavelets</span>(dists, n_scales = 9)
+efd    &lt;- <span class="fn">calculate_efourier</span>(cnt, n_harmonics = 32, norm = <span class="kw">TRUE</span>)
+<span class="fn">save_visualization</span>(img, dists, wavs, <span class="st">"oto.jpg"</span>, tempdir(),
+                   scale_info = attr(px_mm, <span class="st">"scale_info"</span>))
+res_1  &lt;- <span class="fn">create_result_structure</span>(dists, wavs, <span class="st">"oto.jpg"</span>, efd)</pre>
+      </div>
+
+      <div>
+        <h2>Golden Rules &amp; Common Pitfalls <span class="tag">Checklist</span></h2>
+        <div class="box box-warn">
+          <ul class="checklist" style="margin-bottom: 0;">
+            <li><span class="chk chk-p">!</span><span><strong>Morphometrics before GPA:</strong> Always compute <code>calculate_morphometrics()</code> on raw contours before Procrustes scaling removes true physical size.</span></li>
+            <li><span class="chk chk-p">!</span><span><strong>Post-GPA descriptors:</strong> After <code>align_contours()</code>, pass <code>start_point = 1L</code> to <code>calculate_distances()</code> and <code>norm = FALSE</code> to <code>calculate_efourier()</code>.</span></li>
+            <li><span class="chk chk-p">!</span><span><strong>Fixed threshold:</strong> <code>threshold_method = "fixed"</code> requires a numeric <code>threshold</code> in <code>[0, 1]</code>.</span></li>
+            <li><span class="chk chk-p">!</span><span><strong>Read-only folders:</strong> Use <code>save = FALSE, testing = FALSE</code> in <code>process_images()</code> to evaluate in memory with zero directory creation.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cs-footer">
+    <span><strong>aforoR</strong> v0.3.0 &bull; Canonical Citations: Parisi-Baradad et al. (2005); Lombarte et al. (2006); Manjabacas et al. (2025); Tuset et al. (2026)</span>
+    <span>CRAN &amp; GitHub: oterium/aforoR &bull; Page 2 of 2</span>
+  </div>
+</div>
+
+</body>
+</html>

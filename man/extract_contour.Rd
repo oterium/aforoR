@@ -4,7 +4,12 @@
 \alias{extract_contour}
 \title{Extract Main Contour from Binarized Image}
 \usage{
-extract_contour(binary_image, min_points = 200, min_area = "auto")
+extract_contour(
+  binary_image,
+  min_points = 200,
+  min_area = "auto",
+  align = FALSE
+)
 }
 \arguments{
 \item{binary_image}{A binarized image produced by \code{preprocess_image()}.}
@@ -15,15 +20,23 @@ extract_contour(binary_image, min_points = 200, min_area = "auto")
 \item{min_area}{Minimum area required for a valid contour. Can be \code{"auto"} (default)
 to dynamically adapt the threshold to 0.5\% of total image area
 (bounded between 500 and 5000 \eqn{\text{px}^2}), or a positive numeric value in pixels.}
+
+\item{align}{Logical; if \code{TRUE}, centers and rotates the extracted contour along its
+principal axes via PCA/SVD (preserving clockwise orientation). Default is
+\code{FALSE}. For multi-specimen Generalized Procrustes Analysis (GPA) across
+multiple contours, see \code{\link{align_contours}}.}
 }
 \value{
 A matrix of (X, Y) coordinates of the main contour, or NULL if no
 suitable contour is found.
 }
 \description{
-Detects all contours in a binary image and identifies the largest one that
-meets specific size criteria (points >= 200 and area > 5000), typically
-representing the fish otolith.
+Detects all contours in a binary image and selects the largest biological object
+satisfying the point-count and area criteria (\code{min_points = 200} and
+\code{min_area = "auto"}, i.e., 0.5\% of image area bounded between 500 and
+5000 \eqn{\text{px}^2}), while discarding outer image borders (\eqn{\ge 85\%}
+of total area). Coordinates are returned in clockwise AFORO order, with optional
+single-specimen PCA alignment (\code{align = TRUE}).
 }
 \examples{
 # Process sample image and extract its contour
