@@ -24,7 +24,9 @@
 
 #' Aphanopus wavelet coefficients (Scale 5)
 #'
-#' Wavelet coefficients at scale 5 for Aphanopus carbo and A. intermedius otoliths.
+#' Wavelet coefficients at scale 5 for Aphanopus carbo and A. intermedius otoliths,
+#' ordered in the canonical clockwise AFORO direction starting at the rostrum
+#' (Rostrum -> Ventral -> Posterior -> Dorsal -> Rostrum).
 #'
 #' @format A data frame with 514 variables: `Species`, `ID`, and wavelet coefficients from `W1` to `W512`.
 "Aphanopus_W5"

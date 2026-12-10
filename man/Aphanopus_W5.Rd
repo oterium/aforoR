@@ -11,6 +11,8 @@ A data frame with 514 variables: \code{Species}, \code{ID}, and wavelet coeffici
 Aphanopus_W5
 }
 \description{
-Wavelet coefficients at scale 5 for Aphanopus carbo and A. intermedius otoliths.
+Wavelet coefficients at scale 5 for Aphanopus carbo and A. intermedius otoliths,
+ordered in the canonical clockwise AFORO direction starting at the rostrum
+(Rostrum -> Ventral -> Posterior -> Dorsal -> Rostrum).
 }
 \keyword{datasets}
