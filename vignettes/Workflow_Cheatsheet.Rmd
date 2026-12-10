@@ -228,7 +228,7 @@ knitr::opts_chunk$set(
 | **Scale** | `select_scale_bar()` | Interactive 2-click mouse calibration (`scale_mm = 1`, no snapping) | Numeric `px/mm` (`attr "scale_info"`) or `NULL` |
 | **Preprocess** | `preprocess_image()` | Grayscale, adaptive Gaussian blur (`"auto"`), binarization (`"adaptive"` / `"otsu"` / `"fixed"` + `threshold`) | Binary logical `Image` |
 | **Contour** | `extract_contour()` | Largest valid object (`min_points = 200`, `min_area = "auto"`, border `< 85%`), clockwise order, optional `align = TRUE` (PCA) | `N x 2` numeric matrix `(X, Y)` |
-| **Alignment** | `align_contours()` | Reorders list of contours to homologous `start_points`, resamples to `n_points`, runs Generalized Procrustes Analysis (GPA) | Named list of `n_points x 2` matrices |
+| **Alignment** | `align_contours()` | Reorders list of contours to homologous `start_points`, resamples to `n_points`, runs Generalized Procrustes Analysis (GPA) | List of `n_points x 2` matrices (preserves names) |
 | **Rostrum** | `select_starting_point()` | Interactive 1-click starting point selection snapped to nearest contour vertex | Numeric `c(x, y)` or `NULL` |
 | **Signals** | `calculate_distances()` | Resamples from `start_point` (`"auto"`, `"manual"`, index, or `c(x, y)`) into polar angles & equidistant perimeter | List: `polar`, `perimeter`, `reordered_coords` |
 | **Wavelets** | `calculate_wavelets()` | Stationary B-spline *à trous* transform (`n_scales = 9`, `detail = TRUE/FALSE`) on distance list or 1D vector | `list(polar, perimeter)` or `n_scales x N` matrix |
